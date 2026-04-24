@@ -19,52 +19,44 @@ const inputState = {
 };
 
 const player = {
-  laneOffset: 0,
-  speed: 165,
+  x: 0,
+  speed: 0,
   lives: 3,
   invulnerableTimer: 0,
 };
 
-const track = {
+const road = {
   curve: 0,
   targetCurve: 0,
   curveTimer: 0,
-  offset: 0,
+  phase: 0,
 };
 
 const colors = {
-  skyTop: "#4a78a8",
-  skyBottom: "#b7d2ea",
-  mountainDark: "#52607a",
-  mountainLight: "#6d7e9d",
-  horizonGrass: "#436b4d",
-  nearGrass: "#2d5738",
-  roadA: "#596273",
-  roadB: "#4c5566",
-  shoulderA: "#f4f4f4",
-  shoulderB: "#d65353",
-  lane: "#f4d97d",
-  playerBody: "#d63f37",
-  playerTrim: "#f7f7f7",
-  playerGlass: "#79b8d8",
+  skyTop: "#3d77bd",
+  skyBottom: "#b7daf5",
+  grassA: "#2f8a3a",
+  grassB: "#277530",
+  roadA: "#535966",
+  roadB: "#474d59",
+  rumbleRed: "#e03c36",
+  rumbleWhite: "#fff2e8",
+  lane: "#ffe16b",
+  playerBody: "#e2222b",
+  playerGlass: "#73c7f0",
 };
 
-const perspective = {
-  nearRoadSway: 760,
-  curveSway: 210,
-  nearWeightPower: 2.75,
-  farMountainParallax: 280,
-  nearMountainParallax: 420,
-  maxTrackOffset: 0.55,
-};
-
-const horizonY = 154;
-const roadBottomY = canvas.height + 34;
-const cars = [];
+const horizonY = 170;
+const roadBottomY = canvas.height + 28;
+const segments = 92;
+const trafficCars = [];
+const scenery = [];
+const lanes = [-0.58, 0, 0.58];
 
 let passedCars = 0;
 let distanceMiles = 0;
 let spawnTimer = 0;
+let sceneryTimer = 0;
 let lastTime = 0;
 let running = false;
 let paused = false;
@@ -88,232 +80,191 @@ function updateHud() {
   livesElement.textContent = String(player.lives);
 }
 
-function projectY(depth) {
-  const easedDepth = depth ** 2.45;
-  return horizonY + easedDepth * (roadBottomY - horizonY);
+function projectDepth(depth) {
+  const eased = depth ** 2.15;
+  const y = horizonY + eased * (roadBottomY - horizonY);
+  const width = 18 + depth ** 1.72 * 385;
+  const curveOffset = road.curve * 170 * depth ** 2.35;
+  const center = canvas.width / 2 + curveOffset;
+  return { y, width, center };
 }
 
-function roadHalfWidth(depth) {
-  return 12 + depth ** 1.9 * 368;
+function screenPoint(lanePosition, depth) {
+  const point = projectDepth(depth);
+  return {
+    x: point.center + lanePosition * point.width,
+    y: point.y,
+    roadWidth: point.width,
+  };
 }
 
-function roadCenter(depth) {
-  const nearWeight = depth ** perspective.nearWeightPower;
-  return (
-    canvas.width / 2 +
-    (track.offset * perspective.nearRoadSway + track.curve * perspective.curveSway) * nearWeight
-  );
+function drawPolygon(points, fillStyle) {
+  context.fillStyle = fillStyle;
+  context.beginPath();
+  context.moveTo(points[0].x, points[0].y);
+  points.slice(1).forEach((point) => context.lineTo(point.x, point.y));
+  context.closePath();
+  context.fill();
 }
 
 function drawBackground() {
-  const farShift = track.offset * perspective.farMountainParallax;
-  const nearShift = track.offset * perspective.nearMountainParallax;
-
-  const skyGradient = context.createLinearGradient(0, 0, 0, horizonY + 90);
+  const skyGradient = context.createLinearGradient(0, 0, 0, horizonY);
   skyGradient.addColorStop(0, colors.skyTop);
   skyGradient.addColorStop(1, colors.skyBottom);
   context.fillStyle = skyGradient;
-  context.fillRect(0, 0, canvas.width, horizonY + 90);
+  context.fillRect(0, 0, canvas.width, horizonY);
 
-  context.fillStyle = colors.mountainDark;
+  context.fillStyle = "#6e85a5";
   context.beginPath();
-  context.moveTo(0, horizonY + 30);
-  for (let x = 0; x <= canvas.width; x += 24) {
-    const wave = Math.sin((x + farShift) * 0.022) * 16;
-    const ridge = Math.sin((x + farShift * 0.55) * 0.048) * 12;
-    context.lineTo(x, horizonY + 28 - wave - ridge);
-  }
-  context.lineTo(canvas.width, horizonY + 90);
-  context.lineTo(0, horizonY + 90);
+  context.moveTo(0, horizonY - 3);
+  context.lineTo(72, horizonY - 52);
+  context.lineTo(145, horizonY - 8);
+  context.lineTo(230, horizonY - 64);
+  context.lineTo(338, horizonY - 10);
+  context.lineTo(430, horizonY - 48);
+  context.lineTo(530, horizonY - 5);
+  context.lineTo(640, horizonY - 55);
+  context.lineTo(640, horizonY + 10);
+  context.lineTo(0, horizonY + 10);
   context.closePath();
   context.fill();
 
-  context.fillStyle = colors.mountainLight;
-  context.beginPath();
-  context.moveTo(0, horizonY + 40);
-  for (let x = 0; x <= canvas.width; x += 18) {
-    const wave = Math.sin((x + nearShift) * 0.026) * 10;
-    context.lineTo(x, horizonY + 40 - wave);
-  }
-  context.lineTo(canvas.width, horizonY + 90);
-  context.lineTo(0, horizonY + 90);
-  context.closePath();
-  context.fill();
-
-  const grassGradient = context.createLinearGradient(0, horizonY, 0, canvas.height);
-  grassGradient.addColorStop(0, colors.horizonGrass);
-  grassGradient.addColorStop(1, colors.nearGrass);
-  context.fillStyle = grassGradient;
-  context.fillRect(0, horizonY, canvas.width, canvas.height - horizonY);
+  context.fillStyle = "#d8e5f1";
+  context.fillRect(0, horizonY - 2, canvas.width, 4);
 }
 
 function drawRoad() {
-  const stripCount = 96;
-  const stripeIndex = Math.floor(distanceMiles * 16);
+  const stripeOffset = Math.floor(road.phase * 28);
 
-  for (let i = stripCount - 1; i >= 0; i -= 1) {
-    const nearDepth = i / stripCount;
-    const farDepth = (i + 1) / stripCount;
+  for (let i = segments - 1; i >= 0; i -= 1) {
+    const nearDepth = i / segments;
+    const farDepth = (i + 1) / segments;
+    const near = projectDepth(nearDepth);
+    const far = projectDepth(farDepth);
+    const grassColor = (i + stripeOffset) % 2 === 0 ? colors.grassA : colors.grassB;
+    const roadColor = (i + stripeOffset) % 2 === 0 ? colors.roadA : colors.roadB;
+    const rumbleColor = (i + stripeOffset) % 2 === 0 ? colors.rumbleRed : colors.rumbleWhite;
 
-    const yNear = projectY(nearDepth);
-    const yFar = projectY(farDepth);
+    context.fillStyle = grassColor;
+    context.fillRect(0, far.y, canvas.width, near.y - far.y + 1);
 
-    const centerNear = roadCenter(nearDepth);
-    const centerFar = roadCenter(farDepth);
+    const nearRumble = near.width * 1.09;
+    const farRumble = far.width * 1.09;
+    drawPolygon([
+      { x: near.center - nearRumble, y: near.y },
+      { x: near.center + nearRumble, y: near.y },
+      { x: far.center + farRumble, y: far.y },
+      { x: far.center - farRumble, y: far.y },
+    ], rumbleColor);
 
-    const roadNear = roadHalfWidth(nearDepth);
-    const roadFar = roadHalfWidth(farDepth);
+    drawPolygon([
+      { x: near.center - near.width, y: near.y },
+      { x: near.center + near.width, y: near.y },
+      { x: far.center + far.width, y: far.y },
+      { x: far.center - far.width, y: far.y },
+    ], roadColor);
 
-    const leftNear = centerNear - roadNear;
-    const rightNear = centerNear + roadNear;
-    const leftFar = centerFar - roadFar;
-    const rightFar = centerFar + roadFar;
-
-    const shoulderNear = roadNear + 10 + nearDepth * 34;
-    const shoulderFar = roadFar + 10 + farDepth * 34;
-
-    context.fillStyle = (i + stripeIndex) % 2 === 0 ? colors.shoulderA : colors.shoulderB;
-    context.beginPath();
-    context.moveTo(centerNear - shoulderNear, yNear);
-    context.lineTo(centerNear + shoulderNear, yNear);
-    context.lineTo(centerFar + shoulderFar, yFar);
-    context.lineTo(centerFar - shoulderFar, yFar);
-    context.closePath();
-    context.fill();
-
-    context.fillStyle = (i + stripeIndex) % 2 === 0 ? colors.roadA : colors.roadB;
-    context.beginPath();
-    context.moveTo(leftNear, yNear);
-    context.lineTo(rightNear, yNear);
-    context.lineTo(rightFar, yFar);
-    context.lineTo(leftFar, yFar);
-    context.closePath();
-    context.fill();
-
-    const laneVisible = (i + stripeIndex) % 9 < 3;
-    if (laneVisible) {
-      const markerNear = Math.max(1.5, roadNear * 0.02);
-      const markerFar = Math.max(1, roadFar * 0.02);
-
-      context.fillStyle = colors.lane;
-      context.beginPath();
-      context.moveTo(centerNear - markerNear, yNear);
-      context.lineTo(centerNear + markerNear, yNear);
-      context.lineTo(centerFar + markerFar, yFar);
-      context.lineTo(centerFar - markerFar, yFar);
-      context.closePath();
-      context.fill();
+    if ((i + stripeOffset) % 10 < 5) {
+      [-0.33, 0.33].forEach((lane) => {
+        const nearX = near.center + lane * near.width;
+        const farX = far.center + lane * far.width;
+        const nearMarker = Math.max(2, near.width * 0.012);
+        const farMarker = Math.max(1, far.width * 0.012);
+        drawPolygon([
+          { x: nearX - nearMarker, y: near.y },
+          { x: nearX + nearMarker, y: near.y },
+          { x: farX + farMarker, y: far.y },
+          { x: farX - farMarker, y: far.y },
+        ], colors.lane);
+      });
     }
   }
 }
 
-function carColor(index) {
-  const palette = ["#e08a2e", "#51a4cb", "#9d7ddb", "#67b86b", "#d95e66"];
-  return palette[index % palette.length];
+function drawBillboard(item) {
+  const point = screenPoint(item.side * 1.36, item.depth);
+  const scale = item.depth ** 1.25;
+  const poleHeight = 42 * scale;
+  const width = 72 * scale;
+  const height = 30 * scale;
+  context.fillStyle = "#222";
+  context.fillRect(point.x - 2 * scale, point.y - poleHeight, 4 * scale, poleHeight);
+  context.fillStyle = item.color;
+  context.fillRect(point.x - width / 2, point.y - poleHeight - height, width, height);
+  context.strokeStyle = "#f4f4f4";
+  context.lineWidth = Math.max(1, 3 * scale);
+  context.strokeRect(point.x - width / 2, point.y - poleHeight - height, width, height);
 }
 
-function drawCarSprite(x, y, width, height, bodyColor, detailColor) {
-  const bottom = y + height * 0.52;
+function drawCarSprite(x, y, width, height, bodyColor, glassColor) {
+  const bottom = y + height * 0.48;
   const top = y - height * 0.52;
-  const shoulder = width * 0.52;
-  const roof = width * 0.28;
-
-  context.fillStyle = "rgba(0, 0, 0, 0.2)";
-  context.fillRect(x - width * 0.4 + 3, bottom - height * 0.1 + 4, width * 0.8, height * 0.22);
-
+  context.fillStyle = "rgba(0, 0, 0, 0.3)";
+  context.fillRect(x - width * 0.47, bottom - height * 0.08, width * 0.94, height * 0.16);
   context.fillStyle = bodyColor;
   context.beginPath();
-  context.moveTo(x - shoulder, bottom);
-  context.lineTo(x + shoulder, bottom);
-  context.lineTo(x + roof, top + height * 0.2);
-  context.lineTo(x - roof, top + height * 0.2);
+  context.moveTo(x - width * 0.5, bottom);
+  context.lineTo(x + width * 0.5, bottom);
+  context.lineTo(x + width * 0.32, top + height * 0.33);
+  context.lineTo(x + width * 0.18, top + height * 0.05);
+  context.lineTo(x - width * 0.18, top + height * 0.05);
+  context.lineTo(x - width * 0.32, top + height * 0.33);
   context.closePath();
   context.fill();
-
-  context.fillStyle = detailColor;
+  context.fillStyle = glassColor;
   context.beginPath();
-  context.moveTo(x - roof * 0.9, top + height * 0.25);
-  context.lineTo(x + roof * 0.9, top + height * 0.25);
-  context.lineTo(x + roof * 0.55, top + height * 0.55);
-  context.lineTo(x - roof * 0.55, top + height * 0.55);
+  context.moveTo(x - width * 0.22, top + height * 0.4);
+  context.lineTo(x + width * 0.22, top + height * 0.4);
+  context.lineTo(x + width * 0.31, top + height * 0.63);
+  context.lineTo(x - width * 0.31, top + height * 0.63);
   context.closePath();
   context.fill();
-
-  context.fillStyle = "#f7f7f7";
-  context.fillRect(x - width * 0.34, y - height * 0.12, width * 0.68, height * 0.1);
-
-  context.fillStyle = "#2c2f3f";
-  context.fillRect(x - width * 0.46, bottom - height * 0.13, width * 0.16, height * 0.11);
-  context.fillRect(x + width * 0.3, bottom - height * 0.13, width * 0.16, height * 0.11);
-
-  context.fillStyle = "#d3223a";
-  context.fillRect(x - width * 0.22, bottom - height * 0.08, width * 0.12, height * 0.06);
-  context.fillRect(x + width * 0.1, bottom - height * 0.08, width * 0.12, height * 0.06);
+  context.fillStyle = "#20242b";
+  context.fillRect(x - width * 0.46, bottom - height * 0.18, width * 0.16, height * 0.16);
+  context.fillRect(x + width * 0.3, bottom - height * 0.18, width * 0.16, height * 0.16);
+  context.fillStyle = "#b51225";
+  context.fillRect(x - width * 0.31, bottom - height * 0.1, width * 0.16, height * 0.07);
+  context.fillRect(x + width * 0.15, bottom - height * 0.1, width * 0.16, height * 0.07);
 }
 
-function drawTrafficCar(trafficCar, index) {
-  const depth = trafficCar.depth;
-  const center = roadCenter(depth);
-  const halfRoad = roadHalfWidth(depth);
-  const x = center + trafficCar.lane * halfRoad * 0.78;
-  const y = projectY(depth);
+function carColor(index) {
+  return ["#f08c24", "#4aa6d6", "#8b65d7", "#58b957", "#f6d34f"][index % 5];
+}
 
-  const width = 8 + depth * 42;
-  const height = 9 + depth * 52;
-
-  drawCarSprite(x, y, width, height, carColor(index), "#d9eefc");
+function carBounds(car, index) {
+  const point = screenPoint(car.lane, car.depth);
+  const width = 10 + car.depth * 58;
+  const height = 10 + car.depth * 52;
+  return { x: point.x, y: point.y, width, height, color: carColor(index) };
 }
 
 function drawTraffic() {
-  const ordered = [...cars].sort((a, b) => a.depth - b.depth);
-  ordered.forEach((trafficCar, index) => {
-    drawTrafficCar(trafficCar, index);
+  [...trafficCars].sort((a, b) => a.depth - b.depth).forEach((car, index) => {
+    const bounds = carBounds(car, index);
+    drawCarSprite(bounds.x, bounds.y, bounds.width, bounds.height, bounds.color, "#dff4ff");
   });
 }
 
-function playerScreenX() {
-  const nearDepth = 0.98;
-  return canvas.width / 2 + player.laneOffset * roadHalfWidth(nearDepth) * 0.8;
-}
-
 function drawPlayer() {
-  const x = playerScreenX();
-  const y = canvas.height - 66;
-  const width = 48;
-  const height = 64;
-
   if (player.invulnerableTimer > 0 && Math.floor(player.invulnerableTimer * 12) % 2 === 0) {
     return;
   }
-
-  drawCarSprite(x, y, width, height, colors.playerBody, colors.playerGlass);
-
-  context.fillStyle = colors.playerTrim;
-  context.fillRect(x - width * 0.36, y - height * 0.06, width * 0.72, height * 0.12);
-}
-
-function drawHudLine() {
-  context.strokeStyle = "rgba(255, 255, 255, 0.35)";
-  context.lineWidth = 2;
-  context.beginPath();
-  context.moveTo(0, horizonY);
-  context.lineTo(canvas.width, horizonY);
-  context.stroke();
+  const point = screenPoint(player.x, 0.985);
+  drawCarSprite(point.x, canvas.height - 54, 58, 64, colors.playerBody, colors.playerGlass);
 }
 
 function drawFrame() {
   drawBackground();
   drawRoad();
+  scenery.filter((item) => item.depth > 0.03).sort((a, b) => a.depth - b.depth).forEach(drawBillboard);
   drawTraffic();
   drawPlayer();
-  drawHudLine();
 }
 
 function setActionState(action, isDown) {
-  if (!Object.prototype.hasOwnProperty.call(inputState, action)) {
-    return;
+  if (Object.prototype.hasOwnProperty.call(inputState, action)) {
+    inputState[action] = isDown;
   }
-  inputState[action] = isDown;
 }
 
 function resetInputs() {
@@ -321,32 +272,29 @@ function resetInputs() {
   inputState.right = false;
   inputState.accelerate = false;
   inputState.brake = false;
-  touchButtons.forEach((button) => {
-    button.classList.remove("is-active");
-  });
+  touchButtons.forEach((button) => button.classList.remove("is-active"));
 }
 
 function startGame() {
-  player.laneOffset = 0;
-  player.speed = 165;
+  player.x = 0;
+  player.speed = 120;
   player.lives = 3;
   player.invulnerableTimer = 0;
-
+  road.curve = 0;
+  road.targetCurve = 0;
+  road.curveTimer = 0;
+  road.phase = 0;
+  trafficCars.length = 0;
+  scenery.length = 0;
   passedCars = 0;
   distanceMiles = 0;
-  spawnTimer = 700;
-
-  track.curve = 0;
-  track.targetCurve = 0;
-  track.curveTimer = 0;
-  track.offset = 0;
-
-  cars.length = 0;
+  spawnTimer = 550;
+  sceneryTimer = 300;
   running = true;
   paused = false;
   resetButton.textContent = "Reset";
   updatePauseButton();
-  updateStatus("Push for speed and stay clean through traffic.");
+  updateStatus("Green flag! Hold the racing line and pass cleanly.");
   updateHud();
 }
 
@@ -359,56 +307,50 @@ function stopGame(message) {
 }
 
 function togglePause() {
-  if (!running) {
-    return;
-  }
+  if (!running) return;
   paused = !paused;
   updatePauseButton();
   updateStatus(paused ? "Paused." : "Back on track.");
 }
 
-function spawnTrafficCar() {
-  const lane = -0.68 + Math.random() * 1.36;
-  const speed = 110 + Math.random() * 120;
-  cars.push({ lane, speed, depth: 0.04 + Math.random() * 0.08 });
-}
-
 function crash(message) {
-  if (player.invulnerableTimer > 0 || !running) {
-    return;
-  }
-
+  if (player.invulnerableTimer > 0 || !running) return;
   player.lives -= 1;
-  player.speed = 115;
-  player.laneOffset *= 0.25;
-  player.invulnerableTimer = 1.4;
-
+  player.speed = 95;
+  player.x *= 0.35;
+  player.invulnerableTimer = 1.6;
   if (player.lives <= 0) {
-    stopGame(message || "Out of lives. Press Start for another run.");
+    stopGame(message || "Out of lives. Press Start for another race.");
   } else {
-    updateStatus(message || "Crash! Recover and keep racing.");
+    updateStatus(message || "Crash! Recover and get back up to speed.");
   }
   updateHud();
 }
 
+function spawnTrafficCar() {
+  const occupiedLanes = trafficCars.filter((car) => car.depth < 0.22).map((car) => car.lane);
+  const availableLanes = lanes.filter((lane) => !occupiedLanes.includes(lane));
+  const lane = availableLanes[Math.floor(Math.random() * availableLanes.length)] ?? lanes[Math.floor(Math.random() * lanes.length)];
+  trafficCars.push({ lane, speed: 90 + Math.random() * 105, depth: 0.035 });
+}
+
 function updatePlayer(deltaSeconds) {
   const steering = (inputState.right ? 1 : 0) - (inputState.left ? 1 : 0);
-  const steeringRate = 1.25 + player.speed / 340;
-  player.laneOffset += steering * steeringRate * deltaSeconds;
+  const acceleration = inputState.accelerate ? 190 : 0;
+  const braking = inputState.brake ? 270 : 0;
+  player.speed += (acceleration - braking - 54) * deltaSeconds;
+  player.speed = clamp(player.speed, 70, 318);
 
-  const acceleration = inputState.accelerate ? 170 : 0;
-  const braking = inputState.brake ? 250 : 0;
-  const rollingDrag = 56;
-  player.speed += (acceleration - braking - rollingDrag) * deltaSeconds;
-  player.speed = clamp(player.speed, 85, 320);
+  const steerRate = 0.95 + player.speed / 250;
+  player.x += steering * steerRate * deltaSeconds;
+  player.x -= road.curve * player.speed * deltaSeconds * 0.0014;
+  player.x = clamp(player.x, -1.18, 1.18);
 
-  player.laneOffset = clamp(player.laneOffset, -1.08, 1.08);
-  if (Math.abs(player.laneOffset) > 0.92) {
-    player.speed = Math.max(80, player.speed - 90 * deltaSeconds);
+  if (Math.abs(player.x) > 0.94) {
+    player.speed = Math.max(62, player.speed - 120 * deltaSeconds);
   }
-
-  if (Math.abs(player.laneOffset) > 1.04) {
-    crash("You slid off the shoulder!");
+  if (Math.abs(player.x) > 1.08) {
+    crash("You dropped wheels off the course!");
   }
 
   if (player.invulnerableTimer > 0) {
@@ -416,63 +358,74 @@ function updatePlayer(deltaSeconds) {
   }
 }
 
-function updateTrack(deltaSeconds) {
-  track.curveTimer -= deltaSeconds;
-  if (track.curveTimer <= 0) {
-    track.curveTimer = 2.3 + Math.random() * 2.2;
-    track.targetCurve = (Math.random() * 2 - 1) * 0.82;
+function updateRoad(deltaSeconds) {
+  road.curveTimer -= deltaSeconds;
+  if (road.curveTimer <= 0) {
+    road.curveTimer = 2.8 + Math.random() * 2.6;
+    road.targetCurve = (Math.random() * 2 - 1) * 0.85;
   }
-  track.curve += (track.targetCurve - track.curve) * deltaSeconds * 0.36;
-  track.offset += track.curve * player.speed * deltaSeconds * 0.0011;
-  track.offset *= 1 - deltaSeconds * 0.08;
-  track.offset = clamp(track.offset, -perspective.maxTrackOffset, perspective.maxTrackOffset);
+  road.curve += (road.targetCurve - road.curve) * deltaSeconds * 0.45;
+  road.phase += player.speed * deltaSeconds * 0.017;
 }
 
 function updateTraffic(deltaSeconds) {
   spawnTimer -= deltaSeconds * 1000;
   if (spawnTimer <= 0) {
     spawnTrafficCar();
-    const spawnBias = clamp(player.speed / 320, 0, 1);
-    spawnTimer = 620 + Math.random() * 820 - spawnBias * 160;
+    spawnTimer = 520 + Math.random() * 760 - clamp(player.speed / 318, 0, 1) * 170;
   }
 
-  for (let i = cars.length - 1; i >= 0; i -= 1) {
-    const trafficCar = cars[i];
-    const relativeSpeed = player.speed - trafficCar.speed;
-    const approach = 0.18 + (relativeSpeed + 120) / 620;
-    trafficCar.depth += approach * deltaSeconds;
-
-    if (trafficCar.depth > 1.08) {
-      cars.splice(i, 1);
+  for (let i = trafficCars.length - 1; i >= 0; i -= 1) {
+    const car = trafficCars[i];
+    const relativeSpeed = player.speed - car.speed;
+    car.depth += (0.14 + (relativeSpeed + 135) / 660) * deltaSeconds;
+    if (car.depth > 1.12) {
+      trafficCars.splice(i, 1);
       passedCars += 1;
       continue;
     }
 
-    const closeEnough = trafficCar.depth > 0.82;
-    if (closeEnough && Math.abs(trafficCar.lane - player.laneOffset) < 0.17) {
-      cars.splice(i, 1);
-      crash("Traffic collision!");
+    if (car.depth > 0.78 && car.depth < 1.06) {
+      const playerPoint = screenPoint(player.x, 0.985);
+      const bounds = carBounds(car, i);
+      const horizontalOverlap = Math.abs(bounds.x - playerPoint.x) < (bounds.width + 48) * 0.46;
+      const verticalOverlap = Math.abs(bounds.y - (canvas.height - 54)) < (bounds.height + 56) * 0.35;
+      if (horizontalOverlap && verticalOverlap) {
+        trafficCars.splice(i, 1);
+        crash("Traffic collision!");
+      }
     }
   }
 }
 
+function updateScenery(deltaSeconds) {
+  sceneryTimer -= deltaSeconds * 1000;
+  if (sceneryTimer <= 0) {
+    scenery.push({ side: Math.random() < 0.5 ? -1 : 1, depth: 0.05, color: Math.random() < 0.5 ? "#f13b32" : "#2b6edb" });
+    sceneryTimer = 900 + Math.random() * 900;
+  }
+  for (let i = scenery.length - 1; i >= 0; i -= 1) {
+    scenery[i].depth += (0.22 + player.speed / 520) * deltaSeconds;
+    if (scenery[i].depth > 1.08) scenery.splice(i, 1);
+  }
+}
+
 function updateDistance(deltaSeconds) {
-  distanceMiles += player.speed * deltaSeconds * 0.0046;
+  distanceMiles += player.speed * deltaSeconds * 0.0044;
 }
 
 function step(time = 0) {
   const deltaMs = Math.min(48, Math.max(0, time - lastTime));
   const deltaSeconds = deltaMs / 1000;
   lastTime = time;
-
   if (running && !paused) {
     updatePlayer(deltaSeconds);
-    updateTrack(deltaSeconds);
+    updateRoad(deltaSeconds);
     updateTraffic(deltaSeconds);
+    updateScenery(deltaSeconds);
     updateDistance(deltaSeconds);
     updateHud();
   }
-
   drawFrame();
   window.requestAnimationFrame(step);
 }
@@ -494,24 +447,18 @@ function handleKeyDown(event) {
     setActionState("brake", true);
     event.preventDefault();
   }
-  if (event.code === "KeyP") {
-    togglePause();
+  if (event.code === "Space") {
+    startGame();
+    event.preventDefault();
   }
+  if (event.code === "KeyP") togglePause();
 }
 
 function handleKeyUp(event) {
-  if (event.code === "ArrowLeft" || event.code === "KeyA") {
-    setActionState("left", false);
-  }
-  if (event.code === "ArrowRight" || event.code === "KeyD") {
-    setActionState("right", false);
-  }
-  if (event.code === "ArrowUp" || event.code === "KeyW") {
-    setActionState("accelerate", false);
-  }
-  if (event.code === "ArrowDown" || event.code === "KeyS") {
-    setActionState("brake", false);
-  }
+  if (event.code === "ArrowLeft" || event.code === "KeyA") setActionState("left", false);
+  if (event.code === "ArrowRight" || event.code === "KeyD") setActionState("right", false);
+  if (event.code === "ArrowUp" || event.code === "KeyW") setActionState("accelerate", false);
+  if (event.code === "ArrowDown" || event.code === "KeyS") setActionState("brake", false);
 }
 
 resetButton.addEventListener("click", startGame);
@@ -519,31 +466,26 @@ pauseButton.addEventListener("click", togglePause);
 backButton.addEventListener("click", () => {
   window.location.href = "../index.html";
 });
-
 window.addEventListener("keydown", handleKeyDown);
 window.addEventListener("keyup", handleKeyUp);
 window.addEventListener("blur", resetInputs);
 
 touchButtons.forEach((button) => {
   const action = button.dataset.action;
-
   button.addEventListener("pointerdown", (event) => {
     event.preventDefault();
     button.classList.add("is-active");
     setActionState(action, true);
   });
-
   button.addEventListener("pointerup", (event) => {
     event.preventDefault();
     button.classList.remove("is-active");
     setActionState(action, false);
   });
-
   button.addEventListener("pointerleave", () => {
     button.classList.remove("is-active");
     setActionState(action, false);
   });
-
   button.addEventListener("pointercancel", () => {
     button.classList.remove("is-active");
     setActionState(action, false);
