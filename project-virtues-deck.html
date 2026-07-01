@@ -6,15 +6,18 @@
     <title>Games & Puzzles | 2-Slide Deck</title>
     <style>
       :root {
-        --xp-bg-1: #f0f2f5;
-        --xp-bg-2: #d5dbe5;
-        --xp-panel-top: #fbfcfe;
-        --xp-panel-bottom: #d7deea;
-        --xp-border-light: #ffffff;
-        --xp-border-mid: #97a5bb;
-        --xp-border-dark: #667890;
-        --xp-text: #1f2a3d;
-        --xp-accent: #295ea8;
+        color-scheme: dark;
+        --arcade-bg-1: #20296b;
+        --arcade-bg-2: #0b1028;
+        --arcade-bg-3: #03040b;
+        --arcade-panel-top: #151b3f;
+        --arcade-panel-bottom: #070a18;
+        --arcade-cyan: #2efcff;
+        --arcade-pink: #ff2bd6;
+        --arcade-purple: #6d3cff;
+        --arcade-yellow: #ffe66d;
+        --arcade-text: #f4f7ff;
+        --arcade-muted: #9feaff;
       }
 
       * {
@@ -23,9 +26,9 @@
 
       body {
         margin: 0;
-        font-family: Tahoma, "Segoe UI", sans-serif;
-        color: var(--xp-text);
-        background: radial-gradient(circle at 25% 15%, #ffffff 0%, var(--xp-bg-1) 45%, var(--xp-bg-2) 100%);
+        font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+        color: var(--arcade-text);
+        background: radial-gradient(circle at 25% 15%, var(--arcade-bg-1) 0%, var(--arcade-bg-2) 48%, var(--arcade-bg-3) 100%);
       }
 
       .deck {
@@ -38,13 +41,10 @@
       .slide {
         width: min(960px, 95vw);
         min-height: min(620px, 88vh);
-        background: linear-gradient(to bottom, var(--xp-panel-top), var(--xp-panel-bottom));
-        border-top: 2px solid var(--xp-border-light);
-        border-left: 2px solid var(--xp-border-light);
-        border-right: 2px solid var(--xp-border-dark);
-        border-bottom: 2px solid var(--xp-border-dark);
-        box-shadow: inset 0 0 0 1px var(--xp-border-mid), 0 14px 30px rgba(22, 34, 56, 0.22);
-        border-radius: 6px;
+        background: linear-gradient(180deg, var(--arcade-panel-top), var(--arcade-panel-bottom));
+        border: 1px solid var(--arcade-cyan);
+        box-shadow: 0 0 30px rgba(46, 252, 255, 0.24), 0 18px 44px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
         padding: 30px;
         display: none;
       }
@@ -56,18 +56,22 @@
       }
 
       .titlebar {
-        background: linear-gradient(to bottom, #5e8ed8, #2d67bb);
+        background: linear-gradient(90deg, rgba(255, 43, 214, 0.92), rgba(109, 60, 255, 0.92));
         color: #fff;
-        padding: 8px 12px;
-        border-radius: 4px;
+        padding: 10px 14px;
+        border: 1px solid rgba(46, 252, 255, 0.65);
+        border-radius: 8px;
         font-weight: 700;
-        letter-spacing: 0.2px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        box-shadow: 0 0 16px rgba(255, 43, 214, 0.28);
       }
 
       h1,
       h2 {
         margin: 0;
         line-height: 1.2;
+        text-shadow: 0 0 10px rgba(46, 252, 255, 0.55);
       }
 
       h1 {
@@ -82,6 +86,7 @@
         margin: 0;
         font-size: clamp(1rem, 1.8vw, 1.2rem);
         max-width: 70ch;
+        color: var(--arcade-muted);
       }
 
       ul {
@@ -92,8 +97,13 @@
         font-size: clamp(1rem, 1.8vw, 1.18rem);
       }
 
+      li::marker {
+        color: var(--arcade-pink);
+      }
+
       strong {
-        color: var(--xp-accent);
+        color: var(--arcade-yellow);
+        text-shadow: 0 0 8px rgba(255, 230, 109, 0.35);
       }
 
       .footer {
@@ -103,36 +113,32 @@
         align-items: center;
         gap: 12px;
         font-size: 0.92rem;
-        color: #34435b;
+        color: var(--arcade-muted);
       }
 
       .hint {
         padding: 6px 10px;
-        border-top: 1px solid #fff;
-        border-left: 1px solid #fff;
-        border-right: 1px solid #8d9fb8;
-        border-bottom: 1px solid #8d9fb8;
-        background: linear-gradient(to bottom, #f7f9fc, #dce3ef);
-        border-radius: 3px;
+        border: 1px solid rgba(46, 252, 255, 0.45);
+        background: linear-gradient(180deg, #1c2556 0%, #111733 100%);
+        border-radius: 6px;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
       }
 
       .return-link {
         margin-left: auto;
         padding: 6px 10px;
-        border-top: 1px solid #fff;
-        border-left: 1px solid #fff;
-        border-right: 1px solid #8d9fb8;
-        border-bottom: 1px solid #8d9fb8;
-        background: linear-gradient(to bottom, #f7f9fc, #dce3ef);
-        border-radius: 3px;
+        border: 1px solid var(--arcade-cyan);
+        background: linear-gradient(180deg, var(--arcade-pink) 0%, var(--arcade-purple) 100%);
+        border-radius: 6px;
         text-decoration: none;
-        color: #1f2a3d;
+        color: var(--arcade-text);
         font-weight: 600;
+        box-shadow: 0 0 12px rgba(255, 43, 214, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
       }
 
       .return-link:hover,
       .return-link:focus-visible {
-        box-shadow: 0 0 0 2px rgba(94, 129, 199, 0.35);
+        box-shadow: 0 0 0 2px rgba(255, 230, 109, 0.32), 0 0 18px rgba(46, 252, 255, 0.35);
       }
 
       @media (max-width: 700px) {
