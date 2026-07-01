@@ -1,6 +1,6 @@
 # Games & Puzzles
 
-A browser-based collection of simple games and puzzles with a Windows XP-inspired theme.
+A browser-based collection of simple games and puzzles with a dark, neon arcade-inspired theme.
 
 ## Included Games
 - Asteroids

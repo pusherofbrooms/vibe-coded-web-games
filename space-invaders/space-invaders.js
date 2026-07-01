@@ -26,6 +26,9 @@ const state = {
   shots: [],
   enemyShots: [],
   explosions: [],
+  mysteryShip: null,
+  mysteryTimer: 8,
+  highScore: Number(localStorage.getItem("spaceInvadersHighScore")) || 0,
   animationTimer: 0,
   animationFrame: 0,
 };
@@ -143,16 +146,21 @@ const invaderSprites = {
 
 let enemies = [];
 let shields = [];
+let audioContext = null;
+let invaderBeat = 0;
 
 const palette = {
-  player: "#69d2ff",
-  enemy1: "#f6c24a",
-  enemy2: "#f07a64",
-  enemy3: "#a5e45b",
-  shield: "#7bd389",
+  player: "#8dff7a",
+  enemy1: "#ffffff",
+  enemy2: "#ffffff",
+  enemy3: "#ffffff",
+  mystery: "#ff4b4b",
+  shield: "#69ff57",
   shot: "#ffffff",
-  enemyShot: "#ff7b7b",
-  text: "#dbeafe",
+  enemyShot: "#ffffff",
+  text: "#e8f7ff",
+  greenOverlay: "rgba(92, 255, 104, 0.16)",
+  amberOverlay: "rgba(255, 157, 60, 0.18)",
 };
 
 const keyMap = {
@@ -166,6 +174,42 @@ const keyMap = {
 const scoreByRow = [40, 30, 20, 20, 10];
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+
+const getAudioContext = () => {
+  if (!audioContext) {
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) {
+      return null;
+    }
+    audioContext = new AudioCtor();
+  }
+  if (audioContext.state === "suspended") {
+    audioContext.resume();
+  }
+  return audioContext;
+};
+
+const playTone = (frequency, duration = 0.08, type = "square", volume = 0.045) => {
+  const audio = getAudioContext();
+  if (!audio) {
+    return;
+  }
+  const oscillator = audio.createOscillator();
+  const gain = audio.createGain();
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(frequency, audio.currentTime);
+  gain.gain.setValueAtTime(volume, audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + duration);
+  oscillator.connect(gain).connect(audio.destination);
+  oscillator.start();
+  oscillator.stop(audio.currentTime + duration);
+};
+
+const playInvaderStep = () => {
+  const notes = [82, 74, 65, 55];
+  playTone(notes[invaderBeat % notes.length], 0.09, "square", 0.035);
+  invaderBeat += 1;
+};
 
 const rectsOverlap = (a, b) =>
   a.x < b.x + b.width &&
@@ -255,6 +299,8 @@ const startGame = () => {
   state.shots = [];
   state.enemyShots = [];
   state.explosions = [];
+  state.mysteryShip = null;
+  state.mysteryTimer = 7 + Math.random() * 5;
   state.animationTimer = 0;
   state.animationFrame = 0;
   player.position.x = canvasBounds.width / 2 - player.width / 2;
@@ -272,6 +318,8 @@ const nextWave = () => {
   state.shots = [];
   state.enemyShots = [];
   state.explosions = [];
+  state.mysteryShip = null;
+  state.mysteryTimer = 7 + Math.random() * 5;
   state.animationTimer = 0;
   state.animationFrame = 0;
   player.position.x = canvasBounds.width / 2 - player.width / 2;
@@ -283,6 +331,10 @@ const nextWave = () => {
 };
 
 const updateHud = () => {
+  if (state.score > state.highScore) {
+    state.highScore = state.score;
+    localStorage.setItem("spaceInvadersHighScore", String(state.highScore));
+  }
   updateText(scoreEl, state.score);
   updateText(livesEl, state.lives);
   updateText(waveEl, state.wave);
@@ -330,6 +382,7 @@ const spawnPlayerShot = () => {
     height: 10,
     speed: player.shotSpeed,
   });
+  playTone(880, 0.06, "square", 0.035);
   player.cooldownRemaining = player.cooldown;
 };
 
@@ -341,6 +394,37 @@ const spawnEnemyShot = (enemy) => {
     height: 12,
     speed: 180 + state.wave * 8,
   });
+};
+
+const spawnMysteryShip = () => {
+  const direction = Math.random() > 0.5 ? 1 : -1;
+  state.mysteryShip = {
+    x: direction === 1 ? -58 : canvasBounds.width + 10,
+    y: 38,
+    width: 48,
+    height: 18,
+    speed: 72 * direction,
+    value: [50, 100, 150, 300][Math.floor(Math.random() * 4)],
+  };
+  playTone(140, 0.18, "sawtooth", 0.025);
+};
+
+const updateMysteryShip = (deltaTime) => {
+  if (state.mysteryShip) {
+    state.mysteryShip.x += state.mysteryShip.speed * deltaTime;
+    const offLeft = state.mysteryShip.x + state.mysteryShip.width < -8;
+    const offRight = state.mysteryShip.x > canvasBounds.width + 8;
+    if (offLeft || offRight) {
+      state.mysteryShip = null;
+      state.mysteryTimer = 9 + Math.random() * 7;
+    }
+    return;
+  }
+
+  state.mysteryTimer -= deltaTime;
+  if (state.mysteryTimer <= 0) {
+    spawnMysteryShip();
+  }
 };
 
 const maybeFireEnemyShot = (deltaTime) => {
@@ -397,6 +481,7 @@ const updateShots = (deltaTime) => {
   state.enemyShots = state.enemyShots.filter(
     (shot) => shot.y < canvasBounds.height + shot.height
   );
+  updateMysteryShip(deltaTime);
 };
 
 const updateExplosions = (deltaTime) => {
@@ -468,6 +553,7 @@ const updateEnemies = (deltaTime) => {
         enemy.x += moveDistance;
       });
     }
+    playInvaderStep();
   }
 };
 
@@ -475,6 +561,20 @@ const handlePlayerHits = () => {
   const remainingShots = [];
   state.shots.forEach((shot) => {
     let hit = false;
+
+    if (state.mysteryShip && rectsOverlap(shot, state.mysteryShip)) {
+      hit = true;
+      state.score += state.mysteryShip.value;
+      setStatus(`Mystery ship! ${state.mysteryShip.value} points.`);
+      createExplosion(
+        state.mysteryShip.x + state.mysteryShip.width / 2,
+        state.mysteryShip.y + state.mysteryShip.height / 2,
+        palette.mystery
+      );
+      playTone(520, 0.18, "square", 0.05);
+      state.mysteryShip = null;
+      state.mysteryTimer = 9 + Math.random() * 7;
+    }
 
     enemies.forEach((enemy) => {
       if (!enemy.alive || hit) {
@@ -496,6 +596,7 @@ const handlePlayerHits = () => {
           enemy.y + enemy.height / 2,
           palette.enemy1
         );
+        playTone(120, 0.08, "square", 0.04);
       }
     });
 
@@ -543,6 +644,7 @@ const handleEnemyHits = () => {
         player.position.y + player.height / 2,
         palette.enemy2
       );
+      playTone(70, 0.25, "sawtooth", 0.06);
       loseLife();
     }
 
@@ -609,31 +711,36 @@ const update = (deltaTime) => {
 };
 
 const drawBackground = () => {
-  context.fillStyle = "#0b1220";
+  context.fillStyle = "#05070a";
   context.fillRect(0, 0, canvasBounds.width, canvasBounds.height);
 
-  context.fillStyle = "rgba(255,255,255,0.12)";
-  for (let i = 0; i < 60; i += 1) {
-    const x = (i * 37) % canvasBounds.width;
-    const y = (i * 83) % canvasBounds.height;
+  context.fillStyle = palette.amberOverlay;
+  context.fillRect(0, 34, canvasBounds.width, 34);
+  context.fillStyle = palette.greenOverlay;
+  context.fillRect(0, canvasBounds.height - 160, canvasBounds.width, 108);
+
+  context.fillStyle = "rgba(255,255,255,0.10)";
+  for (let i = 0; i < 44; i += 1) {
+    const x = (i * 53) % canvasBounds.width;
+    const y = 20 + ((i * 97) % (canvasBounds.height - 80));
     context.fillRect(x, y, 2, 2);
   }
+
+  context.fillStyle = "rgba(232, 247, 255, 0.55)";
+  context.fillRect(16, canvasBounds.height - 34, canvasBounds.width - 32, 2);
 };
 
 const drawPlayer = () => {
+  const x = Math.round(player.position.x);
+  const y = Math.round(player.position.y);
   context.fillStyle = palette.player;
-  context.fillRect(
-    player.position.x,
-    player.position.y,
-    player.width,
-    player.height
-  );
-  context.fillRect(
-    player.position.x + 14,
-    player.position.y - 6,
-    12,
-    6
-  );
+  context.shadowColor = palette.player;
+  context.shadowBlur = 8;
+  context.fillRect(x + 18, y - 8, 4, 8);
+  context.fillRect(x + 14, y - 4, 12, 4);
+  context.fillRect(x + 6, y, 28, 6);
+  context.fillRect(x, y + 6, player.width, 12);
+  context.shadowBlur = 0;
 };
 
 const drawInvaderSprite = (enemy) => {
@@ -653,6 +760,8 @@ const drawInvaderSprite = (enemy) => {
   }
 
   context.fillStyle = color;
+  context.shadowColor = color;
+  context.shadowBlur = 6;
   frame.forEach((row, rowIndex) => {
     [...row].forEach((cell, colIndex) => {
       if (cell !== "1") {
@@ -666,9 +775,27 @@ const drawInvaderSprite = (enemy) => {
       );
     });
   });
+  context.shadowBlur = 0;
+};
+
+const drawMysteryShip = () => {
+  if (!state.mysteryShip) {
+    return;
+  }
+  const { x, y, width, height } = state.mysteryShip;
+  context.fillStyle = palette.mystery;
+  context.shadowColor = palette.mystery;
+  context.shadowBlur = 10;
+  context.fillRect(x + 8, y, width - 16, 4);
+  context.fillRect(x, y + 4, width, 8);
+  context.fillRect(x + 6, y + 12, 8, height - 12);
+  context.fillRect(x + width - 14, y + 12, 8, height - 12);
+  context.fillRect(x + 20, y + 12, 8, height - 12);
+  context.shadowBlur = 0;
 };
 
 const drawEnemies = () => {
+  drawMysteryShip();
   enemies.forEach((enemy) => {
     if (!enemy.alive) {
       return;
@@ -683,13 +810,18 @@ const drawShields = () => {
       return;
     }
     context.fillStyle =
-      block.health === 2 ? palette.shield : "rgba(123,211,137,0.55)";
+      block.health === 2 ? palette.shield : "rgba(105,255,87,0.48)";
+    context.shadowColor = palette.shield;
+    context.shadowBlur = block.health === 2 ? 5 : 0;
     context.fillRect(block.x, block.y, block.width, block.height);
+    context.shadowBlur = 0;
   });
 };
 
 const drawShots = () => {
   context.fillStyle = palette.shot;
+  context.shadowColor = palette.shot;
+  context.shadowBlur = 8;
   state.shots.forEach((shot) => {
     context.fillRect(shot.x, shot.y, shot.width, shot.height);
   });
@@ -697,20 +829,56 @@ const drawShots = () => {
   context.fillStyle = palette.enemyShot;
   state.enemyShots.forEach((shot) => {
     context.fillRect(shot.x, shot.y, shot.width, shot.height);
+    context.fillRect(shot.x - 2, shot.y + 4, shot.width + 4, 2);
   });
+  context.shadowBlur = 0;
 };
 
 const drawExplosions = () => {
   state.explosions.forEach((spark) => {
     context.fillStyle = spark.color;
-    context.fillRect(spark.x, spark.y, 3, 3);
+    context.shadowColor = spark.color;
+    context.shadowBlur = 8;
+    context.fillRect(spark.x, spark.y, 4, 4);
   });
+  context.shadowBlur = 0;
+};
+
+const drawCrtOverlay = () => {
+  context.fillStyle = "rgba(255, 255, 255, 0.035)";
+  for (let y = 0; y < canvasBounds.height; y += 4) {
+    context.fillRect(0, y, canvasBounds.width, 1);
+  }
+
+  const vignette = context.createRadialGradient(
+    canvasBounds.width / 2,
+    canvasBounds.height / 2,
+    80,
+    canvasBounds.width / 2,
+    canvasBounds.height / 2,
+    canvasBounds.width / 1.35
+  );
+  vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
+  vignette.addColorStop(1, "rgba(0, 0, 0, 0.48)");
+  context.fillStyle = vignette;
+  context.fillRect(0, 0, canvasBounds.width, canvasBounds.height);
 };
 
 const drawHud = () => {
   context.fillStyle = palette.text;
-  context.font = "14px Tahoma";
-  context.fillText("Defend the base", 16, 22);
+  context.font = "16px 'Courier New', monospace";
+  context.fillText(`SCORE ${String(state.score).padStart(4, "0")}`, 16, 22);
+  context.fillText(`HI-SCORE ${String(state.highScore).padStart(4, "0")}`, 230, 22);
+  context.fillText(`WAVE ${state.wave}`, canvasBounds.width - 96, 22);
+
+  for (let life = 1; life < state.lives; life += 1) {
+    const x = 20 + (life - 1) * 28;
+    const y = canvasBounds.height - 24;
+    context.fillStyle = palette.player;
+    context.fillRect(x + 8, y - 5, 4, 5);
+    context.fillRect(x + 4, y, 16, 5);
+    context.fillRect(x, y + 5, 24, 7);
+  }
 };
 
 const render = () => {
@@ -721,6 +889,7 @@ const render = () => {
   drawShots();
   drawExplosions();
   drawHud();
+  drawCrtOverlay();
 };
 
 const gameLoop = (timestamp) => {

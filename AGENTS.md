@@ -20,8 +20,8 @@
 - Keep functions focused; split large components into helpers.
 
 ## UI Style
-- Keep the UI in a Windows XP silver/gray theme.
-- Prefer soft gradients, beveled edges, and clear focus states.
+- Keep the UI in a dark mode arcade theme.
+- Prefer neon accents, dark gradients, soft glow effects, and clear focus states.
 - Maintain generous spacing for readability and accessibility.
 
 ## UI Notes

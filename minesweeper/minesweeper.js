@@ -15,14 +15,14 @@ const difficultySettings = {
 };
 
 const numberColors = {
-  1: "#2141c6",
-  2: "#007b1d",
-  3: "#b21f2d",
-  4: "#1b2a4a",
-  5: "#7a1a1a",
-  6: "#0f6b6b",
-  7: "#2b2b2b",
-  8: "#6b7382",
+  1: "#2efcff",
+  2: "#7cff6b",
+  3: "#ff6b9d",
+  4: "#9b7cff",
+  5: "#ffe66d",
+  6: "#40ffd2",
+  7: "#ffffff",
+  8: "#c8d7ff",
 };
 
 let rows = difficultySettings.intermediate.rows;
