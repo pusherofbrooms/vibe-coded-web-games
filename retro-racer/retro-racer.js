@@ -27,9 +27,8 @@ const player = {
 
 const road = {
   curve: 0,
-  targetCurve: 0,
-  curveTimer: 0,
-  phase: 0,
+  position: 0,
+  samples: [],
 };
 
 const colors = {
@@ -47,8 +46,16 @@ const colors = {
 };
 
 const horizonY = 170;
-const roadBottomY = canvas.height + 28;
-const segments = 92;
+const focalLength = 260;
+const cameraHeight = 295;
+const roadHalfWidth = 440;
+const nearZ = 240;
+const playerZ = 320;
+const farZ = 6000;
+const sampleLength = 40;
+const worldSpeed = 9;
+const bendLength = 7000;
+const bends = [0, 0.9, 0, -1, -0.65, 0, 1, -0.85];
 const trafficCars = [];
 const scenery = [];
 const lanes = [-0.58, 0, 0.58];
@@ -80,22 +87,42 @@ function updateHud() {
   livesElement.textContent = String(player.lives);
 }
 
-function projectDepth(depth) {
-  const eased = depth ** 2.15;
-  const y = horizonY + eased * (roadBottomY - horizonY);
-  const width = 18 + depth ** 1.72 * 385;
-  const curveOffset = road.curve * 170 * depth ** 2.35;
-  const center = canvas.width / 2 + curveOffset;
-  return { y, width, center };
+function curveAt(position) {
+  const section = Math.floor(position / bendLength);
+  const t = (position % bendLength) / bendLength;
+  const envelope = Math.min(1, t / 0.22, (1 - t) / 0.22);
+  const smooth = envelope * envelope * (3 - 2 * envelope);
+  return bends[section % bends.length] * smooth;
 }
 
-function screenPoint(lanePosition, depth) {
-  const point = projectDepth(depth);
+function buildRoad() {
+  road.samples = [0];
+  let offset = 0;
+  let heading = 0;
+  for (let z = sampleLength; z <= farZ + sampleLength; z += sampleLength) {
+    const curvature = z > playerZ ? curveAt(road.position + z - playerZ) * 0.0004 : 0;
+    offset += heading * sampleLength + curvature * sampleLength ** 2 / 2;
+    heading += curvature * sampleLength;
+    road.samples.push(offset);
+  }
+}
+
+function projectDepth(z) {
+  const index = z / sampleLength;
+  const low = Math.floor(index);
+  const offset = road.samples[low] + (road.samples[low + 1] - road.samples[low]) * (index - low);
+  const scale = focalLength / z;
   return {
-    x: point.center + lanePosition * point.width,
-    y: point.y,
-    roadWidth: point.width,
+    y: horizonY + cameraHeight * scale,
+    width: roadHalfWidth * scale,
+    center: canvas.width / 2 + (offset - player.x * roadHalfWidth) * scale,
+    scale,
   };
+}
+
+function screenPoint(lanePosition, z) {
+  const point = projectDepth(z);
+  return { x: point.center + lanePosition * point.width, y: point.y, roadWidth: point.width };
 }
 
 function drawPolygon(points, fillStyle) {
@@ -134,16 +161,17 @@ function drawBackground() {
 }
 
 function drawRoad() {
-  const stripeOffset = Math.floor(road.phase * 28);
-
-  for (let i = segments - 1; i >= 0; i -= 1) {
-    const nearDepth = i / segments;
-    const farDepth = (i + 1) / segments;
-    const near = projectDepth(nearDepth);
-    const far = projectDepth(farDepth);
-    const grassColor = (i + stripeOffset) % 2 === 0 ? colors.grassA : colors.grassB;
-    const roadColor = (i + stripeOffset) % 2 === 0 ? colors.roadA : colors.roadB;
-    const rumbleColor = (i + stripeOffset) % 2 === 0 ? colors.rumbleRed : colors.rumbleWhite;
+  context.fillStyle = colors.grassA;
+  context.fillRect(0, horizonY, canvas.width, canvas.height - horizonY);
+  const stripLength = 120;
+  const first = Math.floor((road.position + nearZ) / stripLength);
+  const last = Math.floor((road.position + farZ) / stripLength);
+  for (let i = last; i >= first; i -= 1) {
+    const near = projectDepth(Math.max(nearZ, i * stripLength - road.position));
+    const far = projectDepth(Math.min(farZ, (i + 1) * stripLength - road.position));
+    const grassColor = i % 2 === 0 ? colors.grassA : colors.grassB;
+    const roadColor = i % 2 === 0 ? colors.roadA : colors.roadB;
+    const rumbleColor = i % 2 === 0 ? colors.rumbleRed : colors.rumbleWhite;
 
     context.fillStyle = grassColor;
     context.fillRect(0, far.y, canvas.width, near.y - far.y + 1);
@@ -164,12 +192,12 @@ function drawRoad() {
       { x: far.center - far.width, y: far.y },
     ], roadColor);
 
-    if ((i + stripeOffset) % 10 < 5) {
+    if (i % 6 < 3) {
       [-0.33, 0.33].forEach((lane) => {
         const nearX = near.center + lane * near.width;
         const farX = far.center + lane * far.width;
-        const nearMarker = Math.max(2, near.width * 0.012);
-        const farMarker = Math.max(1, far.width * 0.012);
+        const nearMarker = near.width * 0.012;
+        const farMarker = far.width * 0.012;
         drawPolygon([
           { x: nearX - nearMarker, y: near.y },
           { x: nearX + nearMarker, y: near.y },
@@ -182,8 +210,8 @@ function drawRoad() {
 }
 
 function drawBillboard(item) {
-  const point = screenPoint(item.side * 1.36, item.depth);
-  const scale = item.depth ** 1.25;
+  const point = screenPoint(item.side * 1.36, item.z);
+  const scale = playerZ / item.z;
   const poleHeight = 42 * scale;
   const width = 72 * scale;
   const height = 30 * scale;
@@ -232,32 +260,43 @@ function carColor(index) {
 }
 
 function carBounds(car, index) {
-  const point = screenPoint(car.lane, car.depth);
-  const width = 10 + car.depth * 58;
-  const height = 10 + car.depth * 52;
-  return { x: point.x, y: point.y, width, height, color: carColor(index) };
-}
-
-function drawTraffic() {
-  [...trafficCars].sort((a, b) => a.depth - b.depth).forEach((car, index) => {
-    const bounds = carBounds(car, index);
-    drawCarSprite(bounds.x, bounds.y, bounds.width, bounds.height, bounds.color, "#dff4ff");
-  });
+  const point = screenPoint(car.lane, car.z);
+  const width = 58 * playerZ / car.z;
+  const height = 64 * playerZ / car.z;
+  return { x: point.x, y: point.y - height * 0.48, width, height, color: carColor(index) };
 }
 
 function drawPlayer() {
   if (player.invulnerableTimer > 0 && Math.floor(player.invulnerableTimer * 12) % 2 === 0) {
     return;
   }
-  const point = screenPoint(player.x, 0.985);
-  drawCarSprite(point.x, canvas.height - 54, 58, 64, colors.playerBody, colors.playerGlass);
+  const steering = (inputState.right ? 1 : 0) - (inputState.left ? 1 : 0);
+  const point = screenPoint(player.x, playerZ);
+  context.save();
+  context.translate(point.x, point.y - 64 * 0.48);
+  context.rotate(steering * 0.065 * player.speed / 318);
+  drawCarSprite(0, 0, 58, 64, colors.playerBody, colors.playerGlass);
+  context.fillStyle = "#171d29";
+  context.fillRect(-34, 8, 12, 23);
+  context.fillRect(22, 8, 12, 23);
+  context.fillStyle = "#ff4545";
+  context.fillRect(-35, 16, 70, 7);
+  context.restore();
 }
 
 function drawFrame() {
+  buildRoad();
   drawBackground();
   drawRoad();
-  scenery.filter((item) => item.depth > 0.03).sort((a, b) => a.depth - b.depth).forEach(drawBillboard);
-  drawTraffic();
+  const objects = [
+    ...scenery.map((item) => ({ z: item.z, draw: () => drawBillboard(item) })),
+    ...trafficCars.map((car, index) => ({ z: car.z, draw: () => {
+      const b = carBounds(car, index);
+      drawCarSprite(b.x, b.y, b.width, b.height, b.color, "#dff4ff");
+    } })),
+  ];
+  objects.filter((item) => item.z >= nearZ && item.z <= farZ)
+    .sort((a, b) => b.z - a.z).forEach((item) => item.draw());
   drawPlayer();
 }
 
@@ -281,9 +320,8 @@ function startGame() {
   player.lives = 3;
   player.invulnerableTimer = 0;
   road.curve = 0;
-  road.targetCurve = 0;
-  road.curveTimer = 0;
-  road.phase = 0;
+  road.position = 0;
+  buildRoad();
   trafficCars.length = 0;
   scenery.length = 0;
   passedCars = 0;
@@ -328,10 +366,10 @@ function crash(message) {
 }
 
 function spawnTrafficCar() {
-  const occupiedLanes = trafficCars.filter((car) => car.depth < 0.22).map((car) => car.lane);
+  const occupiedLanes = trafficCars.filter((car) => car.z > farZ - 900).map((car) => car.lane);
   const availableLanes = lanes.filter((lane) => !occupiedLanes.includes(lane));
   const lane = availableLanes[Math.floor(Math.random() * availableLanes.length)] ?? lanes[Math.floor(Math.random() * lanes.length)];
-  trafficCars.push({ lane, speed: 90 + Math.random() * 105, depth: 0.035 });
+  trafficCars.push({ lane, speed: 90 + Math.random() * 105, z: farZ });
 }
 
 function updatePlayer(deltaSeconds) {
@@ -339,15 +377,15 @@ function updatePlayer(deltaSeconds) {
   const acceleration = inputState.accelerate ? 190 : 0;
   const braking = inputState.brake ? 270 : 0;
   player.speed += (acceleration - braking - 54) * deltaSeconds;
-  player.speed = clamp(player.speed, 70, 318);
+  player.speed = clamp(player.speed, 0, 318);
 
-  const steerRate = 0.95 + player.speed / 250;
+  const steerRate = 2.2 * Math.min(1, player.speed / 100);
   player.x += steering * steerRate * deltaSeconds;
-  player.x -= road.curve * player.speed * deltaSeconds * 0.0014;
+  player.x -= road.curve * (player.speed / 318) ** 2 * deltaSeconds * 1.45;
   player.x = clamp(player.x, -1.18, 1.18);
 
   if (Math.abs(player.x) > 0.94) {
-    player.speed = Math.max(62, player.speed - 120 * deltaSeconds);
+    player.speed = Math.max(0, player.speed - 120 * deltaSeconds);
   }
   if (Math.abs(player.x) > 1.08) {
     crash("You dropped wheels off the course!");
@@ -359,13 +397,8 @@ function updatePlayer(deltaSeconds) {
 }
 
 function updateRoad(deltaSeconds) {
-  road.curveTimer -= deltaSeconds;
-  if (road.curveTimer <= 0) {
-    road.curveTimer = 2.8 + Math.random() * 2.6;
-    road.targetCurve = (Math.random() * 2 - 1) * 0.85;
-  }
-  road.curve += (road.targetCurve - road.curve) * deltaSeconds * 0.45;
-  road.phase += player.speed * deltaSeconds * 0.017;
+  road.position += player.speed * worldSpeed * deltaSeconds;
+  road.curve = curveAt(road.position);
 }
 
 function updateTraffic(deltaSeconds) {
@@ -378,40 +411,41 @@ function updateTraffic(deltaSeconds) {
   for (let i = trafficCars.length - 1; i >= 0; i -= 1) {
     const car = trafficCars[i];
     const relativeSpeed = player.speed - car.speed;
-    car.depth += (0.14 + (relativeSpeed + 135) / 660) * deltaSeconds;
-    if (car.depth > 1.12) {
+    const previousZ = car.z;
+    car.z -= relativeSpeed * worldSpeed * deltaSeconds;
+    if (car.z > farZ + 1200) {
       trafficCars.splice(i, 1);
-      passedCars += 1;
       continue;
     }
 
-    if (car.depth > 0.78 && car.depth < 1.06) {
-      const playerPoint = screenPoint(player.x, 0.985);
-      const bounds = carBounds(car, i);
-      const horizontalOverlap = Math.abs(bounds.x - playerPoint.x) < (bounds.width + 48) * 0.46;
-      const verticalOverlap = Math.abs(bounds.y - (canvas.height - 54)) < (bounds.height + 56) * 0.35;
-      if (horizontalOverlap && verticalOverlap) {
+    if (Math.min(previousZ, car.z) < playerZ + 55 && Math.max(previousZ, car.z) > playerZ - 55) {
+      if (Math.abs(car.lane - player.x) * roadHalfWidth < 68) {
         trafficCars.splice(i, 1);
         crash("Traffic collision!");
+        continue;
       }
+    }
+    if (car.z < nearZ) {
+      trafficCars.splice(i, 1);
+      passedCars += 1;
     }
   }
 }
 
 function updateScenery(deltaSeconds) {
-  sceneryTimer -= deltaSeconds * 1000;
+  sceneryTimer -= deltaSeconds * 1000 * player.speed / 180;
   if (sceneryTimer <= 0) {
-    scenery.push({ side: Math.random() < 0.5 ? -1 : 1, depth: 0.05, color: Math.random() < 0.5 ? "#f13b32" : "#2b6edb" });
+    scenery.push({ side: Math.random() < 0.5 ? -1 : 1, z: farZ, color: Math.random() < 0.5 ? "#f13b32" : "#2b6edb" });
     sceneryTimer = 900 + Math.random() * 900;
   }
   for (let i = scenery.length - 1; i >= 0; i -= 1) {
-    scenery[i].depth += (0.22 + player.speed / 520) * deltaSeconds;
-    if (scenery[i].depth > 1.08) scenery.splice(i, 1);
+    scenery[i].z -= player.speed * worldSpeed * deltaSeconds;
+    if (scenery[i].z < nearZ) scenery.splice(i, 1);
   }
 }
 
 function updateDistance(deltaSeconds) {
-  distanceMiles += player.speed * deltaSeconds * 0.0044;
+  distanceMiles += player.speed * deltaSeconds / 3600;
 }
 
 function step(time = 0) {
@@ -419,8 +453,8 @@ function step(time = 0) {
   const deltaSeconds = deltaMs / 1000;
   lastTime = time;
   if (running && !paused) {
-    updatePlayer(deltaSeconds);
     updateRoad(deltaSeconds);
+    updatePlayer(deltaSeconds);
     updateTraffic(deltaSeconds);
     updateScenery(deltaSeconds);
     updateDistance(deltaSeconds);
