@@ -41,7 +41,11 @@ class Asteroid {
       ctx.lineTo(this.vertices[i].x, this.vertices[i].y);
     }
     ctx.closePath();
-    ctx.strokeStyle = '#fff';
+    ctx.fillStyle = '#272443';
+    ctx.fill();
+    ctx.strokeStyle = '#bcb0f3';
+    ctx.shadowColor = '#9480ee';
+    ctx.shadowBlur = 5;
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.restore();

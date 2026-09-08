@@ -25,9 +25,13 @@ class Bullet {
   }
 
   draw(ctx) {
+    ctx.save();
+    ctx.shadowColor = '#2efcff';
+    ctx.shadowBlur = 14;
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
     ctx.fillStyle = '#fff';
     ctx.fill();
+    ctx.restore();
   }
 }

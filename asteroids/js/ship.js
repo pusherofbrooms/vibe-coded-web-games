@@ -21,7 +21,6 @@ class Ship {
         this.invulnerable = false;
         this.respawnTimer = 0;
       }
-      return;
     }
 
     if (Input.isDown('ArrowLeft') || Input.isDown('KeyA')) {
@@ -102,7 +101,11 @@ class Ship {
     ctx.lineTo(-this.radius * 0.5, -this.radius * 0.7);
     ctx.lineTo(-this.radius * 0.5, this.radius * 0.7);
     ctx.closePath();
-    ctx.strokeStyle = '#fff';
+    ctx.fillStyle = '#123347';
+    ctx.fill();
+    ctx.shadowColor = '#2efcff';
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = '#7cffff';
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -112,7 +115,10 @@ class Ship {
       ctx.lineTo(-this.radius * 1.5, 0);
       ctx.lineTo(-this.radius * 0.7, this.radius * 0.5);
       ctx.closePath();
-      ctx.strokeStyle = '#f00';
+      ctx.shadowColor = '#ff954f';
+      ctx.fillStyle = '#ffbd78';
+      ctx.fill();
+      ctx.strokeStyle = '#ffe4aa';
       ctx.stroke();
     }
 

@@ -42,30 +42,38 @@ const UI = {
   
   addScore(points) {
     this.score += points;
-    if (this.score % 1000 === 0) {
-      this.level++;
-    }
     this.renderStatus(ship ? ship.lives : 3);
   },
   
   draw(ctx) {
     ctx.fillStyle = '#fff';
-    ctx.font = '20px "Courier New", Courier, monospace';
+    ctx.font = '20px "Segoe UI", sans-serif';
     ctx.fillText(`Score: ${this.score}`, 20, 30);
     ctx.fillText(`Lives: ${ship.lives}`, Canvas.width - 100, 30);
     ctx.fillText(`Level: ${this.level}`, 20, Canvas.height - 10);
   },
   
   drawMessage(ctx, text, subtext) {
-    ctx.fillStyle = '#fff';
-    ctx.font = '40px "Courier New", Courier, monospace';
+    ctx.save();
+    ctx.fillStyle = 'rgba(3, 6, 20, 0.65)';
+    ctx.fillRect(0, 0, Canvas.width, Canvas.height);
+    ctx.fillStyle = '#10182e';
+    ctx.fillRect(70, 195, 660, 210);
+    ctx.strokeStyle = '#2efcff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(70, 195, 660, 210);
+    ctx.fillStyle = '#ff68db';
+    ctx.fillRect(310, 224, 180, 3);
+    ctx.fillStyle = '#9fffff';
+    ctx.font = 'bold 48px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(text, Canvas.width / 2, Canvas.height / 2 - 20);
     
     if (subtext) {
-      ctx.font = '20px "Courier New", Courier, monospace';
+      ctx.fillStyle = '#e2eaff';
+      ctx.font = '22px "Segoe UI", sans-serif';
       ctx.fillText(subtext, Canvas.width / 2, Canvas.height / 2 + 30);
     }
-    ctx.textAlign = 'left';
+    ctx.restore();
   }
 };
