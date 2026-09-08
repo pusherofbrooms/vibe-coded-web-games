@@ -1,7 +1,7 @@
 # Agent Guidance
 
 ## Project Overview
-- Build a browser-based collection of simple games and puzzles.
+- A browser-based collection of simple games and puzzles.
 - Provide a clear menu to launch games and a consistent way to return to the menu.
 - Aim for accessible controls and responsive layouts.
 
@@ -13,11 +13,6 @@
 - Separate HTML, CSS, and JS files where practical.
 - Add a short description for each game in this file.
 - Do not ask follow-up questions after completing a task unless explicitly requested.
-
-## Code Style
-- Favor readable names over abbreviations.
-- Use consistent formatting and avoid inline comments unless requested.
-- Keep functions focused; split large components into helpers.
 
 ## UI Style
 - Keep the UI in a dark mode arcade theme.
