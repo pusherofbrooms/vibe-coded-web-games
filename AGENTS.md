@@ -36,7 +36,7 @@
 - Missile Command: Defend six cities from incoming waves, intercepting missiles with expanding blasts aimed by mouse or touch, with Space-to-start and P-to-pause controls.
 - Pac-Man: Navigate maze corridors, eat pellets and power pellets, dodge ghosts, and clear each board while chasing high scores.
 - Retro Racer: Chase an endless pseudo-3D highway run inspired by arcade road racers, weaving through traffic, managing speed, and surviving three crashes.
-- River Raid: Fly up a scrolling river, destroy enemy targets and bridges, collect fuel, and avoid crashing into the banks.
+- River Raid: Atari 2600-inspired pixel flight with throttle control, stepped riverbanks and islands, fly-over refueling, destructible targets, and bridge restart checkpoints.
 - Tetris: Classic falling tetrominoes with next preview, line clears, score, and keyboard controls.
 - Snake: A grid-based classic with growing length, speed ramping, and keyboard controls.
 - Breakout: Paddle-and-brick arcade classic with angle control, lives, and keyboard controls.

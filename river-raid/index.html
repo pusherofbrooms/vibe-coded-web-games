@@ -10,7 +10,7 @@
     <main class="window">
       <header class="window__title">
         <h1>River Raid</h1>
-        <p>Fly low through a shifting river, destroy targets, and refuel to survive.</p>
+        <p>A low-resolution river mission: steer, throttle, refuel, and break through.</p>
       </header>
 
       <section class="layout">
@@ -36,14 +36,14 @@
           </div>
 
           <div class="playfield" aria-label="River Raid playfield">
-            <canvas id="raid-canvas" width="700" height="520"></canvas>
+            <canvas id="raid-canvas" width="320" height="240" tabindex="0" role="img" aria-label="River Raid playfield. Arrow keys or WASD to steer and throttle, Space to fire, P to pause. Score, fuel, and lives appear above."></canvas>
           </div>
 
           <div class="touch-controls" aria-label="On-screen controls">
             <button type="button" data-action="left">Left</button>
             <button type="button" data-action="right">Right</button>
-            <button type="button" data-action="up">Up</button>
-            <button type="button" data-action="down">Down</button>
+            <button type="button" data-action="up">Faster</button>
+            <button type="button" data-action="down">Slower</button>
             <button type="button" data-action="fire">Fire</button>
           </div>
         </div>
@@ -52,8 +52,9 @@
           <section class="panel__section">
             <h2>Controls</h2>
             <ul class="controls">
-              <li><strong>Move:</strong> Arrow Keys or W/A/S/D</li>
-              <li><strong>Fire:</strong> Space</li>
+              <li><strong>Steer:</strong> Left/Right or A/D</li>
+              <li><strong>Throttle:</strong> Up/Down or W/S (release to cruise)</li>
+              <li><strong>Start / Continue / Fire:</strong> Space</li>
               <li><strong>Pause:</strong> P</li>
             </ul>
           </section>
@@ -62,26 +63,32 @@
             <h2>Actions</h2>
             <div class="actions">
               <button type="button" id="toggle-pause">Pause</button>
+              <button type="button" id="toggle-mute" aria-pressed="false">Sound: Off</button>
               <button type="button" id="back-button">Back to Menu</button>
             </div>
           </section>
 
           <section class="panel__section">
             <h2>Status</h2>
-            <p id="status">Press Start to fly.</p>
+            <p id="status" role="status">Press Start to fly.</p>
           </section>
 
           <section class="panel__section">
             <h2>How to Play</h2>
             <p>
-              Stay between riverbanks, blast bridges and enemy craft, and collect fuel depots.
-              Crashing costs a life. If fuel runs out, the mission ends.
+              Your aircraft stays low on screen: steer around banks, islands, and enemy craft.
+              Fly over a fuel depot to refill continuously; slow down for more fuel, or shoot it for 80 points.
+              Tankers score 30, helicopters 60, jets 100, and one-shot bridges 500. No points for distance.
+              Destroy and cross a bridge to secure a section checkpoint. Crashes and empty fuel each cost a life.
+              Continue restores fuel at your checkpoint; destroyed targets stay destroyed.
+              P pauses; leaving the window pauses and releases all controls.
             </p>
           </section>
         </aside>
       </section>
     </main>
 
+    <script src="engine.js"></script>
     <script src="river-raid.js"></script>
   </body>
 </html>
