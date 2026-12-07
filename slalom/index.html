@@ -10,7 +10,7 @@
     <main class="window">
       <header class="window__title">
         <h1>Slalom</h1>
-        <p>Carve through snowy gates, dodge trees, and keep your downhill run alive.</p>
+        <p>Carve through snowy gates and keep your downhill run alive.</p>
       </header>
 
       <section class="layout">
@@ -25,14 +25,18 @@
               <span id="speed">0</span>
             </div>
             <div class="status-bar__panel">
-              <span class="status-label">Gates</span>
-              <span id="gates">0</span>
+              <span class="status-label">Gates cleared</span>
+              <span id="gates">0/0</span>
+            </div>
+            <div class="status-bar__panel">
+              <span class="status-label">Misses in a row</span>
+              <span id="miss-streak">0/5</span>
             </div>
             <button class="reset" id="reset-game" type="button">Start</button>
           </div>
 
           <div class="playfield" aria-label="Slalom playfield">
-            <canvas id="slalom-canvas" width="520" height="640"></canvas>
+            <canvas id="slalom-canvas" width="520" height="640" aria-label="Downhill ski course"></canvas>
           </div>
 
           <div class="touch-controls" aria-label="On-screen controls">
@@ -46,6 +50,7 @@
             <h2>Controls</h2>
             <ul class="controls">
               <li><strong>Steer:</strong> Arrow Keys or A/D</li>
+              <li><strong>Start:</strong> Space</li>
               <li><strong>Pause:</strong> P</li>
             </ul>
           </section>
@@ -60,21 +65,22 @@
 
           <section class="panel__section">
             <h2>Status</h2>
-            <p id="status">Press Start to play.</p>
+            <p id="status" role="status">Press Start to play.</p>
           </section>
 
           <section class="panel__section">
             <h2>How to Play</h2>
             <p>
-              Steer your skier left and right through each gate while avoiding trees.
-              The slope keeps accelerating, so react early and pick clean lines.
-              Score rises with distance, and each cleared gate adds a bonus.
+              Aim between the highlighted flags. Release the controls early to let your skis settle.
+              Clear a gate for 130 points; missing or clipping one costs 50.
+              Five misses or clips in a row end the run. A clean gate resets the streak.
             </p>
           </section>
         </aside>
       </section>
     </main>
 
+    <script src="course.js"></script>
     <script src="slalom.js"></script>
   </body>
 </html>

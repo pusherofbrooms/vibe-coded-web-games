@@ -60,9 +60,9 @@ body {
 }
 
 .status-bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   background: linear-gradient(180deg, #1c2556 0%, #111733 100%);
   border: 1px solid rgba(255, 43, 214, 0.42);
@@ -78,7 +78,7 @@ body {
   align-items: center;
   font-weight: 700;
   color: #f9fbff;
-  min-width: 70px;
+  text-align: center;
 }
 
 .status-label {
@@ -117,6 +117,8 @@ body {
 
 canvas {
   display: block;
+  width: min(520px, 100%, calc(clamp(280px, 100svh - 310px, 640px) * 0.8125));
+  height: auto;
   background: #23324a;
   border-radius: 8px;
   border: 1px solid #2a3c57;
@@ -130,10 +132,13 @@ canvas {
 }
 
 .touch-controls button {
-  min-width: 120px;
+  flex: 0 1 120px;
+  min-width: 0;
+  min-height: 44px;
   padding: 10px 16px;
   font-size: 0.95rem;
-  touch-action: manipulation;
+  touch-action: none;
+  user-select: none;
 }
 
 .panel {
@@ -183,7 +188,12 @@ button {
   box-shadow: 0 0 12px rgba(255, 43, 214, 0.28), inset 0 1px 0 rgba(255,255,255,0.2);
 }
 
-button:hover,
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button:not(:disabled):hover,
 button:focus-visible {
   border-color: #ffe66d;
   box-shadow: 0 0 0 2px rgba(255, 230, 109, 0.32), 0 0 18px rgba(46, 252, 255, 0.35);
@@ -197,8 +207,13 @@ button:active {
 #status,
 #score,
 #speed,
-#gates {
+#gates,
+#miss-streak {
   font-variant-numeric: tabular-nums;
+}
+
+#miss-streak.miss-warning {
+  color: #ffbac9;
 }
 
 @media (max-width: 900px) {
@@ -208,12 +223,15 @@ button:active {
 }
 
 @media (max-width: 640px) {
-  .window {
-    padding: 24px 16px;
+  .status-bar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  canvas {
-    width: 100%;
-    height: auto;
+  .reset {
+    grid-column: span 2;
+  }
+
+  .window {
+    padding: 24px 16px;
   }
 }

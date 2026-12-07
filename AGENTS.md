@@ -42,7 +42,7 @@
 - Breakout: Paddle-and-brick arcade classic with angle control, lives, and keyboard controls.
 - Space Invaders: Defend the base by clearing alien formations with shields, waves, and scoring.
 - Simon Says: Repeat the growing color-and-tone sequence using pads or keyboard cues.
-- Slalom: Ski through uphill-scrolling snow, threading slalom gates and dodging trees as the pace accelerates.
+- Slalom: Carve a downhill line through progressively tighter gate combinations, managing steering momentum and trying to avoid five consecutive gate misses.
 - Klondike Solitaire: Classic draw-three Klondike with drag, double-click to foundations, and undo support.
 
 ## Testing & Validation
