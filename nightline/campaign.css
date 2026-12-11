@@ -1,0 +1,33 @@
+[hidden] { display: none !important; }
+#notice { margin: 4px 0; font-size: 13px; color: #ffda89; text-align: center; }
+#notice:empty { display: none; }
+.screen { max-width: 740px; margin: 26px auto 0; padding: clamp(16px, 4vw, 36px); }
+#home { max-width: 530px; text-align: center; }
+.ticket { display: grid; gap: 12px; }
+.ticket button { min-height: 54px; }
+.ticket h2, #tip, .ticket p { color: #bfcaec; margin: 0; }
+.ticket h3 { font-size: clamp(26px, 4vw, 36px); margin: 0; }
+.ticket p { margin-bottom: 12px; line-height: 1.5; }
+.route { position: relative; height: 96px; margin: 12px 0; background: linear-gradient(transparent 49%,var(--mint) 49% 52%,transparent 52%); }
+.route::before, .route::after { content: ''; position: absolute; width: 12px; height: 12px; border: 3px solid var(--mint); background: #151a36; top: calc(50% - 9px); border-radius: 50%; box-shadow: 0 0 18px var(--mint); }
+.route::before { left: 0; }
+.route::after { right: 0; }
+#express svg { width: 180px; filter: drop-shadow(0 8px 12px #05081a); }
+.progress { margin: 24px 0 14px; text-align: left; color: var(--mint); font-size: 14px; }
+progress { width: 100%; display: block; margin-top: 6px; accent-color: var(--mint); }
+.backup { display: flex; justify-content: space-around; }
+.backup button { padding: 4px; font-size: 14px; color: #bdc9f1; background: none; border-color: transparent; }
+#select h2 { text-align: right; }
+#options { display: grid; gap: 10px; margin-top: 20px; }
+.levels { grid-template-columns: repeat(5, 1fr); }
+.levels button { padding: 0; min-height: 52px; }
+.chapters { grid-template-columns: repeat(2, 1fr); }
+.chapters button { text-align: left; display: flex; justify-content: space-between; align-items: center; min-height: 68px; border-left: 5px solid var(--line); }
+.chapters small { display: block; color: #c4cef1; margin-top: 3px; }
+.chapters b { color: var(--line); font-size: 14px; }
+.done { color: #87ffcd; }
+@media (max-width: 600px) {
+  .chapters { grid-template-columns: 1fr; }
+  .chapters button { min-height: 55px; }
+  .screen { margin-top: 12px; }
+}

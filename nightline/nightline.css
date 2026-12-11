@@ -10,17 +10,17 @@ header, .toolbar, footer, h2 { display: flex; align-items: center; justify-conte
 h1 { margin: 0; text-transform: uppercase; font: italic 1000 clamp(20px, 5vw, 40px) system-ui; letter-spacing: -.05em; }
 h1 span, #remaining, footer { color: var(--mint); }
 h1 span { text-shadow: 0 0 18px #55fff173; }
-button, select, a {
+button, a {
   border-radius: 12px; color: inherit; background: #1c254b; border: 1px solid #47588b;
   font: inherit; padding: 0 15px; min-height: 44px; cursor: pointer; touch-action: manipulation;
 }
 a { text-decoration: none; display: grid; align-items: center; }
 button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 3px solid #ffed87; outline-offset: 2px; z-index: 2; }
-@media (hover:hover) { :is(button:enabled,select,a):hover { filter: brightness(1.22); border-color: var(--mint); } }
+@media (hover:hover) { :is(button:enabled,a):hover { filter: brightness(1.22); border-color: var(--mint); } }
 .toolbar { margin: 18px 0 12px; justify-content: flex-end; }
-select { margin-right: auto; }
-#next, [aria-pressed=true], dialog button { background: var(--mint); color: #08162e; }
+#levels { margin-right: auto; }
+.primary, #next, [aria-pressed=true], dialog button { background: var(--mint); color: #08162e; }
 .layout { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; }
 section, dialog {
   padding: 16px; border: 1px solid var(--edge); border-radius: 22px;
@@ -33,18 +33,23 @@ text { text-anchor: middle; font-weight: 900; }
 #loop > #count { fill: white; font-size: 40px; }
 .gate, h2 { text-transform: uppercase; font-size: 14px; letter-spacing: 2px; margin: 0 0 12px; }
 .gate { text-align: center; color: var(--mint); }
-#bays { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
-.bay { display: grid; justify-items: center; align-content: center; aspect-ratio: 1.16; border: 2px dashed var(--edge); border-radius: 12px; color: #8893bd; }
+#bays { display: grid; gap: 6px; }
+#chapter {
+  text-align: center; color: var(--mint); margin: 0 0 10px;
+  font-size: clamp(20px, 3.5vw, 30px); font-weight: 800; line-height: 1.15;
+}
+.bay { display: grid; justify-items: center; align-content: center; height: clamp(62px, 10vw, 98px); border: 2px dashed var(--edge); border-radius: 12px; color: #8893bd; }
 .bay.loaded { border: 2px solid var(--paint); color: white; background: #0a1029; }
-.bay svg { width: 90%; }
+.bay svg { width: min(90%, 100px); }
 #lot {
   position: relative; background-color: #0b112a; border-radius: 12px;
   background-image: linear-gradient(#34395688 1px,transparent 1px), linear-gradient(90deg,#34395688 1px,transparent 1px);
-  background-size: calc(100% / 6) calc(100% / var(--rows)); aspect-ratio: 6 / var(--rows);
+  background-size: calc(100% / var(--cols)) calc(100% / var(--rows)); aspect-ratio: var(--cols) / var(--rows);
 }
 .bus { position: absolute; padding: 0; border: 0; background: none; min-height: 0; display: grid; place-items: center; }
-.bus svg { position: absolute; width: 100%; pointer-events: none; filter: drop-shadow(0 3px 2px #02071c); }
-.bus.vertical svg { width: 200%; }
+.bus svg { position: absolute; width: calc(100% * var(--span)); pointer-events: none; filter: drop-shadow(0 3px 2px #02071c); }
+.bus span { position: absolute; right: 0; top: 0; background: #132059; border: 1px solid white; border-radius: 6px; padding: 0 3px; font-size: 12px; }
+.barrier { position: absolute; border: 4px solid #171932; border-radius: 8px; background: repeating-linear-gradient(45deg, #fac653 0px 7px, #38374c 7px 14px); }
 footer { margin: 12px 4px 0; min-height: 44px; }
 dialog { width: min(90vw,410px); padding: 26px; line-height: 1.5; }
 dialog::backdrop { background: #04051bce; }
@@ -52,11 +57,12 @@ dialog::backdrop { background: #04051bce; }
   main { width: min(96vw, max(390px, 55svh)); padding: 6px 0; font-size: 14px; }
   .layout { grid-template-columns: 1fr; gap: 6px; }
   section { padding: 8px; border-radius: 16px; }
-  button, select, a { padding: 0 9px; }
+  button, a { padding: 0 9px; }
   .toolbar, footer { margin: 6px 0; }
   .gate, h2 { font-size: 11px; margin-bottom: 4px; }
-  #loop { max-height: 22svh; }
-  .bay { aspect-ratio: 1.45; }
-  .bay svg { width: 78%; }
-  #lot { max-width: calc(44svh * 6 / var(--rows)); margin: auto; }
+  #loop { max-height: 20svh; }
+  .bay { height: clamp(53px, 7.5svh, 85px); }
+  .bay svg { width: min(80%, 9svh); }
+  #lot { max-width: calc(42svh * var(--cols) / var(--rows)); margin: auto; }
+  #chapter { margin-bottom: 6px; }
 }
