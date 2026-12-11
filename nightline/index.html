@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Nightline</title>
+  <link rel="stylesheet" href="nightline.css">
+</head>
+<body>
+  <main>
+    <header>
+      <a href="../index.html" aria-label="Back to Menu">‹ Menu</a>
+      <h1>Night<span>line</span></h1>
+      <button id="help">How to play</button>
+    </header>
+    <div class="toolbar">
+      <select id="level" aria-label="Level"></select>
+      <button id="speed" aria-label="Boarding speed" aria-pressed="false">1×</button>
+      <button id="undo">Undo</button>
+      <button id="reset">Restart</button>
+    </div>
+    <div class="layout">
+      <section class="station">
+        <svg viewBox="0 0 400 214" aria-label="Passenger loop" role="img" id="loop">
+          <defs>
+            <path id="rail" d="M200 178 H104 a72 72 0 0 1 0 -144 H296 a72 72 0 0 1 0 144 Z"/>
+          </defs>
+          <g fill="none">
+            <use href="#rail" stroke="#505890" stroke-width="53"/>
+            <use href="#rail" stroke="#21274b" stroke-width="49"/>
+            <use href="#rail" stroke="#626bad" stroke-dasharray="6 6" stroke-width="2"/>
+            <path d="M178 211 V158 H222 V211" stroke="#55fff1" stroke-width="3"/>
+          </g>
+          <text id="count" x="200" y="112"></text>
+          <text x="200" y="134">RIDERS LEFT</text>
+          <g id="riders"></g>
+        </svg>
+        <div class="gate">▼ BOARDING ▼</div>
+        <div id="bays" aria-label="Boarding bays"></div>
+      </section>
+      <section class="depot">
+        <h2>Bus depot <span id="remaining"></span></h2>
+        <div id="lot"></div>
+      </section>
+    </div>
+    <footer><span id="status" role="status"></span><button id="next" hidden>Next level →</button></footer>
+  </main>
+  <dialog>
+    <h2>How to play</h2>
+    <p>Tap a bus whose arrow points along a clear path to the edge. It moves to one of four bays.</p>
+    <p>Riders board automatically as they cross the glowing gate. Match their color or letter. Each bus leaves after five riders.</p>
+    <p>New riders join the loop as seats fill. Keep a bay open for the colors you see now. If all four buses are stuck, undo a move or restart.</p>
+    <form method="dialog"><button>Got it</button></form>
+  </dialog>
+  <script src="nightline.js"></script>
+</body>
+</html>

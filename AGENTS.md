@@ -34,6 +34,7 @@
 - Joust: Ride a flying mount through a wraparound arena, defeat enemy riders by striking from above, and manage egg/hatchling threats over escalating waves.
 - Minesweeper: A classic grid with beginner/intermediate/expert sizes, first-click safety, flagging, timer, and a reset face.
 - Missile Command: Defend six cities from incoming waves, intercepting missiles with expanding blasts aimed by mouse or touch, with Space-to-start and P-to-pause controls.
+- Nightline: Dispatch buses along clear arrows and match looping passengers to four boarding bays in a touch-friendly transit puzzle.
 - Pac-Man: Navigate maze corridors, eat pellets and power pellets, dodge ghosts, and clear each board while chasing high scores.
 - Retro Racer: Chase an endless pseudo-3D highway run inspired by arcade road racers, weaving through traffic, managing speed, and surviving three crashes.
 - River Raid: Atari 2600-inspired pixel flight with throttle control, stepped riverbanks and islands, fly-over refueling, destructible targets, and bridge restart checkpoints.

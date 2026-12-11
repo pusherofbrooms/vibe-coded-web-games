@@ -13,6 +13,7 @@ A browser-based collection of simple games and puzzles with a dark, neon arcade-
 - Klondike Solitaire
 - Minesweeper
 - Missile Command
+- Nightline
 - Pac-Man
 - Retro Racer
 - River Raid
