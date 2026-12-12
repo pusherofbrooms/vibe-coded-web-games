@@ -36,13 +36,15 @@ nix develop .#art           # also Blender, Tiled, gltfpack, KTX tools, FFmpeg
 nix flake check             # bundle and run a Three.js camera and glTF loader smoke test
 ```
 
-For an isometric view, import Three.js from `three` and loaders from `three/addons/...` in a game-specific entry file. `arcade-bundle` resolves the pinned package without `npm install` and includes its license. For example, after creating `my-game/scene.js`:
+Frogger starts in cartoon 3D on WebGL 2 devices. Switch between **3D** and **Classic** without restarting. In 3D, Up/W hops diagonally toward the flowers (↗). The touch controls follow the board orientation.
+
+Frogger's models are generated in JavaScript. To rebuild after editing the renderer, use the command below. `arcade-bundle` resolves `three` and `three/addons/...` without `npm install` and includes the license.
 
 ```sh
-nix develop -c arcade-bundle my-game/scene.js --minify --outfile=my-game/scene.bundle.js
+nix develop -c arcade-bundle frogger/isometric.js --minify --outfile=frogger/isometric.bundle.js
 ```
 
-Load the result with `<script defer src="scene.bundle.js"></script>` in the game's HTML. Commit the bundle and local assets alongside the source. Preview over HTTP rather than `file://` when loading models or textures. No existing game requires rebundling.
+Commit the generated bundle alongside the source. For future games loading external model or texture files, preview over HTTP rather than `file://`.
 
 ## Nightline
 Clear 200 levels across ten chapters. Progress and boarding speed are stored in this browser. Use Export/Import progress on the Nightline home screen to back up a save or move it to another device.

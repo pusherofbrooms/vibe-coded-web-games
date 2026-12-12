@@ -11,6 +11,12 @@ const resetButton = document.getElementById("reset-game");
 const pauseButton = document.getElementById("toggle-pause");
 const backButton = document.getElementById("back-button");
 const touchButtons = document.querySelectorAll(".touch-controls button");
+const isoCanvas = document.getElementById("iso-canvas");
+const isoButton = document.getElementById("iso-view");
+const flatButton = document.getElementById("flat-view");
+const guide = document.getElementById("guide");
+const classicGuide = guide.textContent;
+let isoView;
 
 const columns = 14;
 const rows = 14;
@@ -234,6 +240,7 @@ function moveFrog(direction) {
 
   frog.row = nextRow;
   frog.x = nextColumnPx;
+  if (!isoCanvas.hidden) isoView.hop(direction);
 
   if (frog.row < previousRow) {
     scoreAdvance(frog.row);
@@ -274,6 +281,7 @@ function togglePause() {
 }
 
 function handleKeydown(event) {
+  if (event.code === "Space" && event.target.matches?.("button:focus-visible")) return;
   if (event.code === "Space") {
     event.preventDefault();
     if (!gameActive) {
@@ -363,19 +371,22 @@ function checkRiverSupport(deltaSeconds) {
     return false;
   }
 
-  const frogCenterX = frog.x + cellSize * 0.5;
-  const support = lane.items.find((item) => frogCenterX >= item.x && frogCenterX <= item.x + item.width);
+  const center = frog.x + cellSize * 0.5;
+  // A foot can catch a turtle's shell even if the frog's center just misses.
+  // Keep the original center-point landing rule for logs.
+  const reach = lane.type === "turtle" ? cellSize * 0.25 : 0;
+  const epsilon = 1e-6; // Avoid losing an exact edge landing to subpixel drift.
+  const support = lane.items.find(item =>
+    center + reach + epsilon >= item.x && center - reach - epsilon <= item.x + item.width
+  );
+  if (!support) return false;
 
-  if (!support) {
-    return false;
-  }
-
+  // Pull edge catches onto the shell rather than riding beside it in the water.
+  const inset = cellSize * 0.2;
+  if (center < support.x - epsilon) frog.x += support.x - center + inset;
+  if (center > support.x + support.width + epsilon) frog.x += support.x + support.width - center - inset;
   frog.x += lane.speed * deltaSeconds;
-  if (frog.x < 0 || frog.x > (columns - 1) * cellSize) {
-    return false;
-  }
-
-  return true;
+  return frog.x >= 0 && frog.x <= (columns - 1) * cellSize;
 }
 
 function drawRowBackgrounds() {
@@ -489,7 +500,37 @@ function drawFrog() {
   context.fill();
 }
 
-function drawBoard() {
+function setView(isometric) {
+  if (isometric && !isoView) {
+    try {
+      isoView = window.createFroggerView(isoCanvas, columns, homeColumns, cellSize);
+    } catch (error) {
+      console.warn("Falling back to Classic:", error);
+      isoButton.disabled = true;
+      document.getElementById("graphics-note").hidden = false;
+      isometric = false;
+    }
+  }
+  document.querySelector(".window").classList.toggle("isometric", isometric);
+  if (isometric) isoView.refresh();
+  canvas.hidden = isometric;
+  isoCanvas.hidden = !isometric;
+  isoButton.setAttribute("aria-pressed", isometric);
+  flatButton.setAttribute("aria-pressed", !isometric);
+  guide.textContent = isometric
+    ? "Up hops northeast ↗ toward the pink flowers. Dodge traffic, then ride logs and turtles to each flower before time runs out."
+    : classicGuide;
+  const arrows = isometric
+    ? { up: "↗", left: "↖", down: "↙", right: "↘" }
+    : { up: "↑", left: "←", down: "↓", right: "→" };
+  touchButtons.forEach(button => { button.textContent = arrows[button.dataset.action]; });
+}
+
+function drawBoard(deltaSeconds) {
+  if (!isoCanvas.hidden) {
+    isoView.draw(frog, riverPlatforms, roadVehicles, homesFilled, gameActive && !paused ? deltaSeconds : 0);
+    return;
+  }
   drawRowBackgrounds();
   drawHomes();
   drawRiverPlatforms();
@@ -508,10 +549,12 @@ function update(deltaSeconds) {
     return;
   }
 
+  // Test the platform where it was drawn, then move it and its rider together.
+  const supported = checkRiverSupport(deltaSeconds);
   advanceLaneItems(riverPlatforms, deltaSeconds);
   advanceLaneItems(roadVehicles, deltaSeconds);
 
-  if (!checkRiverSupport(deltaSeconds)) {
+  if (!supported) {
     loseLife("You splashed into the river.");
     return;
   }
@@ -530,10 +573,17 @@ function frame(time = 0) {
   lastTime = time;
 
   update(deltaSeconds);
-  drawBoard();
+  drawBoard(deltaSeconds);
   window.requestAnimationFrame(frame);
 }
 
+isoButton.addEventListener("click", () => setView(true));
+flatButton.addEventListener("click", () => setView(false));
+isoCanvas.addEventListener("webglcontextlost", () => {
+  setView(false);
+  isoButton.disabled = true;
+  document.getElementById("graphics-note").hidden = false;
+});
 resetButton.addEventListener("click", startGame);
 pauseButton.addEventListener("click", togglePause);
 backButton.addEventListener("click", () => {
@@ -566,4 +616,5 @@ rebuildLanes();
 updateScoreboard();
 updatePauseButton();
 updateStatus("Press Start to play.");
+setView(true);
 window.requestAnimationFrame(frame);
