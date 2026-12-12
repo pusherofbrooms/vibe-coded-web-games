@@ -1,142 +1,81 @@
 (function initRenderModule() {
   const C = window.JoustConstants;
+  const sprites = window.JoustSprites;
+  const valley = new Image();
+  valley.src = 'valley.png';
+  const ink = '#120d27';
+  const gold = '#ffd578';
+  let time = 0;
 
-  function drawBackground(ctx, state) {
-    const gradient = ctx.createLinearGradient(0, 0, 0, C.CANVAS_HEIGHT);
-    gradient.addColorStop(0, C.COLORS.skyTop);
-    gradient.addColorStop(1, C.COLORS.skyBottom);
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, C.CANVAS_WIDTH, C.CANVAS_HEIGHT);
-
-    ctx.save();
-    ctx.globalAlpha = 0.22;
-    for (let i = 0; i < 80; i += 1) {
-      const x = (i * 97) % C.CANVAS_WIDTH;
-      const y = ((i * 173) % 350) + 8;
-      ctx.fillStyle = i % 7 === 0 ? "#c8dbff" : "#ffffff";
-      ctx.fillRect(x, y, 2, 2);
-    }
-    ctx.restore();
-
-    ctx.fillStyle = "rgba(19, 29, 53, 0.35)";
-    ctx.beginPath();
-    ctx.moveTo(0, 425);
-    ctx.lineTo(170, 355);
-    ctx.lineTo(270, 420);
-    ctx.lineTo(430, 340);
-    ctx.lineTo(590, 430);
-    ctx.lineTo(710, 365);
-    ctx.lineTo(C.CANVAS_WIDTH, 425);
-    ctx.lineTo(C.CANVAS_WIDTH, C.CANVAS_HEIGHT);
-    ctx.lineTo(0, C.CANVAS_HEIGHT);
-    ctx.closePath();
-    ctx.fill();
-
-    const lavaGradient = ctx.createLinearGradient(0, C.HAZARDS.lavaY, 0, C.CANVAS_HEIGHT);
-    lavaGradient.addColorStop(0, C.COLORS.lavaTop);
-    lavaGradient.addColorStop(1, C.COLORS.lavaBottom);
-    ctx.fillStyle = lavaGradient;
-    ctx.fillRect(0, C.HAZARDS.lavaY, C.CANVAS_WIDTH, C.CANVAS_HEIGHT - C.HAZARDS.lavaY);
-
-    state.lavaGlowPhase += 0.05;
-    ctx.fillStyle = C.COLORS.lavaGlow;
-    ctx.fillRect(0, C.HAZARDS.lavaY - (Math.sin(state.lavaGlowPhase) + 1) * 4, C.CANVAS_WIDTH, 12);
-  }
-
-  function drawPlatforms(ctx) {
-    for (const platform of C.PLATFORM_LAYOUT) {
-      ctx.fillStyle = C.COLORS.platform;
-      ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
-      ctx.fillStyle = C.COLORS.platformLight;
-      ctx.fillRect(platform.x + 1, platform.y + 1, platform.width - 2, 4);
-      ctx.fillStyle = C.COLORS.platformShadow;
-      ctx.fillRect(platform.x + 1, platform.y + platform.height - 4, platform.width - 2, 3);
-    }
-  }
-
-  function drawWingedRider(ctx, rider, color, accent, flash) {
-    ctx.save();
-    if (flash) {
-      ctx.globalAlpha = 0.48 + Math.sin(Date.now() * 0.025) * 0.24;
-    }
-
-    ctx.translate(rider.x, rider.y);
-    ctx.scale(rider.facing, 1);
-
+  function rect(ctx, color, x, y, width, height) {
     ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 14, 8, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = accent;
-    ctx.beginPath();
-    ctx.ellipse(-8, -3, 16, 7, -0.18, 0, Math.PI * 2);
-    ctx.ellipse(8, -3, 16, 7, 0.18, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = color;
-    ctx.fillRect(-4, -18, 8, 14);
-
-    ctx.strokeStyle = "#f4f4f4";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(4, -14);
-    ctx.lineTo(24, -18);
-    ctx.stroke();
-
-    ctx.fillStyle = "#fce5c7";
-    ctx.beginPath();
-    ctx.arc(0, -21, 4, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
+    ctx.fillRect(Math.round(x), Math.round(y), width, height);
   }
 
-  function drawEgg(ctx, egg) {
-    ctx.fillStyle = C.COLORS.egg;
-    ctx.beginPath();
-    ctx.ellipse(egg.x, egg.y, egg.width * 0.5, egg.height * 0.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#c4c4b8";
-    ctx.stroke();
+  function drawLava(ctx) {
+    const y = C.HAZARDS.lavaY;
+    const width = C.CANVAS_WIDTH;
+    rect(ctx, '#e53434', 0, y, width, C.CANVAS_HEIGHT - y);
+    rect(ctx, '#ff6828', 0, y, width, 28);
+    rect(ctx, '#ffae35', 0, y, width, 10);
+    rect(ctx, '#ffe578', 0, y, width, 3);
+    for (let i = 0; i < 140; i++) {
+      const x = (i * 137) % width + 9 * Math.sin(time * 2 + i);
+      const depth = (i * 23) % 53;
+      const light = depth < 10 ? '#fff591' : '#ffa332';
+      rect(ctx, i % 3 ? light : '#bf273a', x, y + depth, 6 + i % 25, 2);
+    }
+    for (let i = 0; i < 50; i++) {
+      const rise = (time * (25 + i % 17) + i * 73) % 92;
+      ctx.globalAlpha = 1 - rise / 92;
+      rect(ctx, i % 2 ? '#ff9538' : '#fff48c', (i * 197) % width + Math.sin(time * 2 + i) * 6, y - rise, 2, 3);
+    }
+    ctx.globalAlpha = 1;
   }
 
-  function drawHatchling(ctx, hatchling) {
-    ctx.fillStyle = C.COLORS.hatchling;
-    ctx.fillRect(hatchling.x - 6, hatchling.y - 8, 12, 10);
-    ctx.fillRect(hatchling.x - 3, hatchling.y - 15, 7, 8);
-    ctx.strokeStyle = "#8e5e2f";
-    ctx.beginPath();
-    ctx.moveTo(hatchling.x - 3, hatchling.y + 2);
-    ctx.lineTo(hatchling.x - 5, hatchling.y + 9);
-    ctx.moveTo(hatchling.x + 3, hatchling.y + 2);
-    ctx.lineTo(hatchling.x + 5, hatchling.y + 9);
-    ctx.stroke();
-  }
-
-  function drawPterodactyl(ctx, pterodactyl) {
-    const facing = Math.sign(pterodactyl.vx || 1);
+  function drawPlatform(ctx, { x, y, width, height }) {
     ctx.save();
-    ctx.translate(pterodactyl.x, pterodactyl.y);
-    ctx.scale(facing, 1);
-    ctx.fillStyle = C.COLORS.pterodactyl;
-    ctx.beginPath();
-    ctx.moveTo(-20, 0);
-    ctx.lineTo(-4, -9);
-    ctx.lineTo(18, -4);
-    ctx.lineTo(6, 3);
-    ctx.lineTo(18, 8);
-    ctx.lineTo(-4, 12);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = "#194b57";
-    ctx.fillRect(12, -2, 9, 4);
+    ctx.translate(x, y);
+    rect(ctx, ink, 0, 0, width, height - 4);
+    rect(ctx, ink, 4, 4, width - 8, height - 4);
+    const blocks = Math.round(width / 24);
+    for (let i = 0; i < blocks; i++) {
+      const left = Math.round(i * width / blocks);
+      const size = Math.round((i + 1) * width / blocks) - left;
+      rect(ctx, i % 2 ? '#443666' : '#362753', left + 2, 5, size - 2, 9);
+      rect(ctx, '#786490', left + 2, 5, size - 2, 3);
+      rect(ctx, '#665181', left + 2, 8, 3, 4);
+      rect(ctx, '#a57996', left + 2, 14, size - 3, 1);
+    }
+    rect(ctx, gold, 1, 0, width - 2, 2);
+    rect(ctx, '#c47752', 2, 2, width - 4, 2);
+    for (const end of [2, width - 12]) {
+      rect(ctx, '#783a4d', end, 2, 10, 12);
+      rect(ctx, '#e99750', end + 2, 2, 6, 10);
+      rect(ctx, '#fff1ae', end + 2, 2, 2, 6);
+      rect(ctx, ink, end + 4, 6, 2, 3);
+    }
+    ctx.translate(width / 2, 10);
+    ctx.rotate(Math.PI / 4);
+    for (const [size, color] of [[9, ink], [7, gold], [5, '#712f68'], [3, '#ff68ab']]) {
+      rect(ctx, color, -size, -size, size * 2, size * 2);
+    }
+    rect(ctx, '#fff3ca', -3, -3, 3, 3);
     ctx.restore();
+  }
+
+  function label(ctx, text, x, y, color, size) {
+    ctx.font = `bold ${size}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = ink;
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
   }
 
   function drawPopups(ctx, state, dt) {
-    for (let i = state.popups.length - 1; i >= 0; i -= 1) {
+    for (let i = state.popups.length - 1; i >= 0; i--) {
       const popup = state.popups[i];
       popup.ttl -= dt;
       popup.y -= 20 * dt;
@@ -144,72 +83,52 @@
         state.popups.splice(i, 1);
         continue;
       }
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, popup.ttl / 0.9);
-      ctx.fillStyle = popup.color;
-      ctx.font = "bold 15px Tahoma, sans-serif";
-      ctx.fillText(popup.text, popup.x - 10, popup.y);
-      ctx.restore();
+      ctx.globalAlpha = Math.min(1, popup.ttl * 3);
+      label(ctx, popup.text, popup.x, popup.y, popup.color, 16);
     }
+    ctx.globalAlpha = 1;
   }
 
-  function drawInCanvasHud(ctx, state) {
-    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
-    ctx.fillRect(10, 8, 280, 32);
-    ctx.fillStyle = C.COLORS.text;
-    ctx.font = "bold 14px Tahoma, sans-serif";
-    ctx.fillText(`Wave ${state.waveNumber}`, 18, 28);
-    ctx.fillText(`Enemies ${state.enemies.length + state.eggs.length + state.hatchlings.length}`, 98, 28);
-    if (state.troll.grabbing) {
-      ctx.fillStyle = "#ffe08f";
-      ctx.fillText(`Escape: ${state.troll.flapCount}/6`, 220, 28);
-    }
+  function drawReady(ctx) {
+    const perch = C.PLATFORM_LAYOUT.at(-1);
+    const y = perch.y - C.PLAYER.height / 2;
+    sprites.rider(ctx, { x: 355, y, onGround: true, facing: 1, tier: 'player' }, time);
+    sprites.rider(ctx, { x: 495, y, onGround: true, facing: -1, tier: 'bounder' }, time + 1);
+    label(ctx, 'YOU', 355, y - 42 + Math.round(Math.sin(time * 3) * 2), '#77ffff', 19);
+    label(ctx, '◆  PRESS SPACE OR TAP FLAP  ◆', 425, 455, gold, 22);
   }
 
   function renderFrame(ctx, state, dt) {
-    drawBackground(ctx, state);
-    drawPlatforms(ctx);
-
-    for (const egg of state.eggs) {
-      drawEgg(ctx, egg);
+    if (state.phase === 'paused') dt = 0;
+    time += dt;
+    // Helmets extend above the collision box when a rider reaches the ceiling.
+    const headroom = ctx.canvas.height - C.CANVAS_HEIGHT;
+    ctx.setTransform(1, 0, 0, 1, 0, headroom);
+    rect(ctx, '#130c4a', 0, -headroom, C.CANVAS_WIDTH, ctx.canvas.height);
+    if (valley.naturalWidth) ctx.drawImage(valley, 0, 0);
+    drawLava(ctx);
+    for (const platform of C.PLATFORM_LAYOUT) drawPlatform(ctx, platform);
+    if (state.phase === 'ready') {
+      drawReady(ctx);
+      return;
     }
-
-    for (const hatchling of state.hatchlings) {
-      drawHatchling(ctx, hatchling);
-    }
-
-    for (const enemy of state.enemies) {
-      const profile = C.ENEMY_TIERS[enemy.tier];
-      drawWingedRider(ctx, enemy, profile.color, "#253044", enemy.invulnerableTimer > 0);
-    }
-
-    for (const pterodactyl of state.pterodactyls) {
-      drawPterodactyl(ctx, pterodactyl);
-    }
-
-    drawWingedRider(ctx, state.player, C.COLORS.player, C.COLORS.playerAccent, state.player.invulnerableTimer > 0);
-
-    if (state.phase === "paused") {
-      ctx.fillStyle = "rgba(10, 14, 26, 0.42)";
-      ctx.fillRect(0, 0, C.CANVAS_WIDTH, C.CANVAS_HEIGHT);
-      ctx.fillStyle = C.COLORS.white;
-      ctx.font = "bold 38px Tahoma, sans-serif";
-      ctx.fillText("Paused", C.CANVAS_WIDTH / 2 - 65, C.CANVAS_HEIGHT / 2 - 8);
-    }
-
-    if (state.phase === "gameOver") {
-      ctx.fillStyle = "rgba(16, 10, 8, 0.56)";
-      ctx.fillRect(0, 0, C.CANVAS_WIDTH, C.CANVAS_HEIGHT);
-      ctx.fillStyle = "#fff1dd";
-      ctx.font = "bold 42px Tahoma, sans-serif";
-      ctx.fillText("Game Over", C.CANVAS_WIDTH / 2 - 120, C.CANVAS_HEIGHT / 2 - 14);
-    }
-
+    for (const egg of state.eggs) sprites.egg(ctx, egg, time);
+    for (const hatchling of state.hatchlings) sprites.hatchling(ctx, hatchling, time);
+    for (const enemy of state.enemies) sprites.rider(ctx, enemy, time);
+    for (const ptero of state.pterodactyls) sprites.pterodactyl(ctx, ptero, time);
+    sprites.rider(ctx, state.player, time);
     drawPopups(ctx, state, dt);
-    drawInCanvasHud(ctx, state);
+    const center = C.CANVAS_WIDTH / 2;
+    if (state.troll.grabbing) {
+      label(ctx, `FLAP TO ESCAPE! ${state.troll.flapCount}/${C.HAZARDS.trollRequiredFlaps}`, center, 455, gold, 21);
+    }
+    if (state.phase === 'paused' || state.phase === 'gameOver') {
+      const paused = state.phase === 'paused';
+      rect(ctx, '#100a26ad', 0, -headroom, C.CANVAS_WIDTH, ctx.canvas.height);
+      label(ctx, paused ? 'PAUSED' : 'GAME OVER', center, 265, gold, 42);
+      label(ctx, paused ? 'Press P or tap Resume' : `Score ${state.score}  ·  Wave ${state.waveNumber}`, center, 300, '#fff5df', 19);
+    }
   }
 
-  window.JoustRender = {
-    renderFrame,
-  };
+  window.JoustRender = { renderFrame };
 })();

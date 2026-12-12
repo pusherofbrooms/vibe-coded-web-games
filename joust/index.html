@@ -4,13 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Joust</title>
-    <link rel="stylesheet" href="joust.css" />
+    <link rel="stylesheet" href="joust.css?v=c57dcc83" />
   </head>
   <body>
     <main class="window">
       <header class="window__title">
         <h1>Joust</h1>
-        <p>Flap for lift, out-height enemy lances, and survive wave after wave above the lava.</p>
+        <p>Take the high ground. The higher lance wins.</p>
       </header>
 
       <section class="layout">
@@ -36,7 +36,7 @@
           </div>
 
           <div class="playfield" aria-label="Joust playfield">
-            <canvas id="joust-canvas" width="820" height="540"></canvas>
+            <canvas id="joust-canvas" width="820" height="560"></canvas>
           </div>
 
           <div class="touch-controls" aria-label="On-screen controls">
@@ -72,8 +72,7 @@
           <section class="panel__section">
             <h2>How to Play</h2>
             <p>
-              Strike enemies from above to unhorse them, collect eggs before they hatch, and avoid the lava troll's grasp.
-              Higher lance wins.
+              Ride the golden bird. Strike from above, then collect the eggs before they hatch. If the lava troll grabs you, flap six times to escape.
             </p>
           </section>
         </aside>
@@ -87,7 +86,8 @@
     <script src="js/waves.js"></script>
     <script src="js/ai.js"></script>
     <script src="js/collisions.js"></script>
-    <script src="js/render.js"></script>
+    <script src="js/sprites.js?v=a94ff83c"></script>
+    <script src="js/render.js?v=e28cf280"></script>
     <script src="js/ui.js"></script>
     <script src="joust.js"></script>
   </body>
