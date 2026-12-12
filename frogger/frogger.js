@@ -12,6 +12,7 @@ const pauseButton = document.getElementById("toggle-pause");
 const backButton = document.getElementById("back-button");
 const touchButtons = document.querySelectorAll(".touch-controls button");
 const isoCanvas = document.getElementById("iso-canvas");
+const straightButton = document.getElementById("straight-view");
 const isoButton = document.getElementById("iso-view");
 const flatButton = document.getElementById("flat-view");
 const guide = document.getElementById("guide");
@@ -500,27 +501,36 @@ function drawFrog() {
   context.fill();
 }
 
-function setView(isometric) {
-  if (isometric && !isoView) {
+function disable3D() {
+  straightButton.disabled = true;
+  isoButton.disabled = true;
+  document.getElementById("graphics-note").hidden = false;
+  setView(flatButton);
+}
+
+function setView(button) {
+  const use3D = button !== flatButton;
+  const diagonal = button === isoButton;
+  if (use3D && !isoView) {
     try {
       isoView = window.createFroggerView(isoCanvas, columns, homeColumns, cellSize);
     } catch (error) {
       console.warn("Falling back to Classic:", error);
-      isoButton.disabled = true;
-      document.getElementById("graphics-note").hidden = false;
-      isometric = false;
+      return disable3D();
     }
   }
-  document.querySelector(".window").classList.toggle("isometric", isometric);
-  if (isometric) isoView.refresh();
-  canvas.hidden = isometric;
-  isoCanvas.hidden = !isometric;
-  isoButton.setAttribute("aria-pressed", isometric);
-  flatButton.setAttribute("aria-pressed", !isometric);
-  guide.textContent = isometric
-    ? "Up hops northeast ↗ toward the pink flowers. Dodge traffic, then ride logs and turtles to each flower before time runs out."
+  document.querySelector(".window").classList.toggle("isometric", diagonal);
+  if (use3D) isoView.setCamera(diagonal);
+  canvas.hidden = use3D;
+  isoCanvas.hidden = !use3D;
+  for (const view of [straightButton, isoButton, flatButton]) {
+    view.setAttribute("aria-pressed", view === button);
+  }
+  const toward = diagonal ? "northeast ↗" : "straight ahead ↑";
+  guide.textContent = use3D
+    ? `Up hops ${toward} toward the pink flowers. Dodge traffic, then ride logs and turtles to each flower before time runs out.`
     : classicGuide;
-  const arrows = isometric
+  const arrows = diagonal
     ? { up: "↗", left: "↖", down: "↙", right: "↘" }
     : { up: "↑", left: "←", down: "↓", right: "→" };
   touchButtons.forEach(button => { button.textContent = arrows[button.dataset.action]; });
@@ -577,13 +587,10 @@ function frame(time = 0) {
   window.requestAnimationFrame(frame);
 }
 
-isoButton.addEventListener("click", () => setView(true));
-flatButton.addEventListener("click", () => setView(false));
-isoCanvas.addEventListener("webglcontextlost", () => {
-  setView(false);
-  isoButton.disabled = true;
-  document.getElementById("graphics-note").hidden = false;
-});
+for (const button of [straightButton, isoButton, flatButton]) {
+  button.addEventListener("click", () => setView(button));
+}
+isoCanvas.addEventListener("webglcontextlost", disable3D);
 resetButton.addEventListener("click", startGame);
 pauseButton.addEventListener("click", togglePause);
 backButton.addEventListener("click", () => {
@@ -616,5 +623,5 @@ rebuildLanes();
 updateScoreboard();
 updatePauseButton();
 updateStatus("Press Start to play.");
-setView(true);
+setView(straightButton);
 window.requestAnimationFrame(frame);

@@ -12,7 +12,8 @@
         <button id="back-button" type="button" aria-label="Back to Menu">‹ Menu</button>
         <h1>Frogger</h1>
         <div class="views" role="group" aria-label="Board view">
-          <button type="button" id="iso-view" aria-pressed="false">3D</button>
+          <button type="button" id="straight-view" aria-pressed="false" title="Straight-on 3D">3D</button>
+          <button type="button" id="iso-view" aria-pressed="false" title="Diagonal isometric view">Iso</button>
           <button type="button" id="flat-view" aria-pressed="true">Classic</button>
         </div>
       </header>
@@ -27,7 +28,7 @@
           </div>
           <div class="playfield" aria-label="Frogger playfield">
             <canvas id="frogger-canvas" width="560" height="560" aria-label="Classic board"></canvas>
-            <canvas id="iso-canvas" width="880" height="640" aria-label="Isometric board" hidden></canvas>
+            <canvas id="iso-canvas" width="880" height="640" aria-label="3D board" hidden></canvas>
           </div>
           <p id="status" role="status">Press Start to play.</p>
         </div>

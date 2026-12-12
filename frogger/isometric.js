@@ -185,8 +185,9 @@ window.createFroggerView = function (canvas, size, homes, cell) {
   const scene = new T.Scene();
   const camera = new T.OrthographicCamera(-11, 11, 8, -8, 0.1, 80);
   const center = new T.Vector3(size / 2, 0.32, size / 2);
-  camera.position.set(18, 21, 18).add(center);
-  camera.lookAt(center);
+  // The straight view looks down the Z axis, keeping each keyboard hop on
+  // one screen axis. Aim slightly higher to fit the canopy behind the homes.
+  const straightCenter = new T.Vector3(size / 2, 0.75, size / 2);
   const sun = new T.DirectionalLight(0xfff0ce, 2.12);
   sun.position.set(6, 15, -5).add(center);
   sun.target.position.copy(center);
@@ -218,11 +219,9 @@ window.createFroggerView = function (canvas, size, homes, cell) {
   const flower = sculpt(blossom);
   const targets = homes.map(column => {
     const target = place(flower, column + 0.5, 0, 0.5);
-    target.rotation.y = Math.PI / 4;
     return target;
   });
   const player = place(frogShape);
-  player.rotation.y = Math.PI / 4;
   const marker = place(new T.ConeGeometry(0.19, 0.32, 5), 0, 0, 0);
   marker.material = new T.MeshBasicMaterial({ color: 0xfff436 });
   marker.castShadow = false;
@@ -255,7 +254,16 @@ window.createFroggerView = function (canvas, size, homes, cell) {
   const resize = new ResizeObserver(() => { dirty = true; });
   resize.observe(canvas);
   return {
-    refresh() {
+    setCamera(diagonal) {
+      const target = diagonal ? center : straightCenter;
+      if (diagonal) camera.position.set(18, 21, 18);
+      else camera.position.set(0, 25, 22);
+      camera.position.add(target);
+      camera.lookAt(target);
+      camera.zoom = diagonal ? 1 : 1.1;
+      camera.updateProjectionMatrix();
+      player.rotation.y = diagonal ? Math.PI / 4 : 0;
+      targets.forEach(home => { home.rotation.y = player.rotation.y; });
       dirty = true;
       hop = 0;
     },

@@ -36,7 +36,7 @@ nix develop .#art           # also Blender, Tiled, gltfpack, KTX tools, FFmpeg
 nix flake check             # bundle and run a Three.js camera and glTF loader smoke test
 ```
 
-Frogger starts in cartoon 3D on WebGL 2 devices. Switch between **3D** and **Classic** without restarting. In 3D, Up/W hops diagonally toward the flowers (↗). The touch controls follow the board orientation.
+Frogger starts in keyboard-aligned **3D** on WebGL 2 devices. Up/W hops straight toward the flowers (↑). Switch to **Iso** for the diagonal view (↗) or **Classic** for the flat board without restarting. Touch arrows follow the board orientation.
 
 Frogger's models are generated in JavaScript. To rebuild after editing the renderer, use the command below. `arcade-bundle` resolves `three` and `three/addons/...` without `npm install` and includes the license.
 
