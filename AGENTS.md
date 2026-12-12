@@ -14,6 +14,14 @@
 - Add a short description for each game in this file.
 - Do not ask follow-up questions after completing a task unless explicitly requested.
 
+## Isometric Rendering & Tooling
+- Keep deployment static. Nix is for development only; players and hosts must not need Nix, npm, a build step, or a CDN.
+- On Linux use `nix develop` for the web tools or `nix develop .#art` for the same tools plus Blender, Tiled, gltfpack, KTX tools, and FFmpeg. See README.md for commands. Do not update `flake.lock` incidentally.
+- Three.js is optional for 3D views. Keep simulation rules independent of rendering; use an orthographic camera for isometric projection and verify picking at different screen sizes.
+- Import `three` and `three/addons/...` in the game’s source entry. Bundle with `nix develop -c arcade-bundle <entry.js> --minify --outfile=<game.bundle.js>`. Commit the source, generated bundle, and runtime assets together. Use relative URLs, including for any decoder or worker files.
+- Preview via `nix develop -c arcade-serve` (localhost:8080). Check keyboard, touch, and menu navigation. Mute automated browser sessions and close them after testing.
+- Run `nix flake check` after tooling changes. This checks bundling, not GPU rendering.
+
 ## UI Style
 - Keep the UI in a dark mode arcade theme.
 - Prefer neon accents, dark gradients, soft glow effects, and clear focus states.
