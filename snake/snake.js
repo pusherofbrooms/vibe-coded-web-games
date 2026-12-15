@@ -1,265 +1,207 @@
-const playfieldCanvas = document.getElementById("playfield");
-const scoreElement = document.getElementById("score");
-const speedElement = document.getElementById("speed");
-const statusElement = document.getElementById("status");
-const resetButton = document.getElementById("reset-game");
-const pauseButton = document.getElementById("toggle-pause");
-const backButton = document.getElementById("back-button");
-const touchButtons = document.querySelectorAll(".touch-controls button");
-
-const context = playfieldCanvas.getContext("2d");
-
-const columns = 18;
-const rows = 18;
-const cellSize = playfieldCanvas.width / columns;
-const baseSpeed = 6;
-const speedStep = 1;
-const maxSpeed = 15;
-
-const colors = {
-  background: "#1d273b",
-  snake: "#7fd17d",
-  snakeHead: "#4fa85d",
-  snack: "#f4cf65",
-  border: "#2a3c57",
+const $ = id => document.getElementById(id);
+const canvas = $('playfield');
+const view = createRenderer(canvas);
+const modes = document.querySelectorAll('[data-mode]');
+const rules = {
+  classic: 'Eat red fruit for 10 points. Avoid walls and your tail. Speed up every 5 fruit.',
+  wrap: 'Cross an edge to appear on the opposite side. Watch out for your tail!',
+  challenge: 'Avoid purple walls. More appear every 4 reds. Grab gold within 5 seconds for +50!',
 };
-
-const directionVectors = {
-  ArrowUp: { row: -1, column: 0 },
-  ArrowDown: { row: 1, column: 0 },
-  ArrowLeft: { row: 0, column: -1 },
-  ArrowRight: { row: 0, column: 1 },
-  KeyW: { row: -1, column: 0 },
-  KeyS: { row: 1, column: 0 },
-  KeyA: { row: 0, column: -1 },
-  KeyD: { row: 0, column: 1 },
-};
-
-const touchDirectionMap = {
-  up: directionVectors.ArrowUp,
-  down: directionVectors.ArrowDown,
-  left: directionVectors.ArrowLeft,
-  right: directionVectors.ArrowRight,
-};
-
-let snake = [];
-let direction = directionVectors.ArrowRight;
-let pendingDirection = direction;
-let snack = null;
-let score = 0;
-let speedLevel = 1;
-let lastTime = 0;
+const n = SnakeGame.size;
+const keys = { ArrowUp: -n, ArrowDown: n, ArrowRight: 1, ArrowLeft: -1, KeyW: -n, KeyS: n, KeyD: 1, KeyA: -1 };
+const records = {};
+let mode = 'classic';
+let state = 'ready';
+let game, previous, audio, lastFrame, messageTimer;
 let accumulator = 0;
-let gameActive = false;
-let paused = false;
+let clock = 0;
 
-function resetState() {
-  snake = [
-    { row: Math.floor(rows / 2), column: Math.floor(columns / 2) },
-    { row: Math.floor(rows / 2), column: Math.floor(columns / 2) - 1 },
-    { row: Math.floor(rows / 2), column: Math.floor(columns / 2) - 2 },
-  ];
-  direction = directionVectors.ArrowRight;
-  pendingDirection = direction;
-  score = 0;
-  speedLevel = 1;
-  placeSnack();
-  updateScoreboard();
+function tone(frequency, duration = .09, delay = 0) {
+  if (!audio || audio.state !== 'running') return;
+  const oscillator = audio.createOscillator();
+  const gain = audio.createGain();
+  const at = audio.currentTime + delay;
+  oscillator.frequency.value = frequency;
+  oscillator.type = 'triangle';
+  gain.gain.setValueAtTime(.13, at);
+  gain.gain.exponentialRampToValueAtTime(.001, at + duration);
+  oscillator.connect(gain).connect(audio.destination);
+  oscillator.start(at);
+  oscillator.stop(at + duration);
 }
 
-function updateScoreboard() {
-  scoreElement.textContent = score;
-  speedElement.textContent = speedLevel;
-}
-
-function updateStatus(message) {
-  statusElement.textContent = message;
-}
-
-function updatePauseButton() {
-  pauseButton.textContent = paused ? "Resume" : "Pause";
-}
-
-function getSpeed() {
-  return Math.min(maxSpeed, baseSpeed + (speedLevel - 1) * speedStep);
-}
-
-function drawCell(row, column, fill, stroke) {
-  const x = column * cellSize;
-  const y = row * cellSize;
-  context.fillStyle = fill;
-  context.fillRect(x, y, cellSize, cellSize);
-  if (stroke) {
-    context.strokeStyle = stroke;
-    context.strokeRect(x + 0.5, y + 0.5, cellSize - 1, cellSize - 1);
-  }
-}
-
-function drawBoard() {
-  context.fillStyle = colors.background;
-  context.fillRect(0, 0, playfieldCanvas.width, playfieldCanvas.height);
-
-  if (snack) {
-    drawCell(snack.row, snack.column, colors.snack, colors.border);
-  }
-
-  snake.forEach((segment, index) => {
-    const fill = index === 0 ? colors.snakeHead : colors.snake;
-    drawCell(segment.row, segment.column, fill, colors.border);
-  });
-}
-
-function placeSnack() {
-  const available = [];
-  for (let row = 0; row < rows; row += 1) {
-    for (let column = 0; column < columns; column += 1) {
-      if (!snake.some((segment) => segment.row === row && segment.column === column)) {
-        available.push({ row, column });
-      }
-    }
-  }
-
-  if (available.length === 0) {
-    snack = null;
+$('sound').hidden = !window.AudioContext;
+$('sound').onclick = async () => {
+  if (!audio) audio = new AudioContext();
+  else if (audio.state === 'running') {
+    await audio.suspend();
+    $('sound').textContent = 'Sound off';
     return;
   }
+  await audio.resume();
+  $('sound').textContent = 'Sound on';
+  tone(660);
+};
 
-  snack = available[Math.floor(Math.random() * available.length)];
+function stats() {
+  if (game.score > records[mode]) {
+    records[mode] = game.score;
+    try { localStorage.setItem(`snake.best.${mode}`, game.score); } catch { /* Session only. */ }
+  }
+  $('score').textContent = game.score;
+  $('best').textContent = records[mode];
+  $('speed').textContent = `${game.speed}/s`;
+  $('length').textContent = game.body.length;
 }
 
-function isOppositeDirection(nextDirection) {
-  return (
-    nextDirection.row === -direction.row && nextDirection.column === -direction.column
-  );
+function show(next) {
+  state = next;
+  const paused = state === 'paused';
+  const ready = state === 'ready';
+  const finished = state === 'finished';
+  $('pause').disabled = !paused && state !== 'playing';
+  $('pause').textContent = paused ? 'Resume' : 'Pause';
+  $('overlay').hidden = !ready && !paused && !finished;
+  $('overlay').classList.toggle('intro', ready);
+  $('pauseActions').hidden = !paused;
+  $('title').textContent = ready ? 'Snake' : paused ? 'Paused' : game.result;
+  $('start').textContent = ready ? 'Start game' : paused ? 'Resume' : 'Play again';
+  $('summary').textContent = finished ? `Score ${game.score} · Length ${game.body.length}\nSpeed ${game.speed}/s · Time ${(game.elapsed / 1000).toFixed(1)}s` : '';
+  $('notice').textContent = '';
+  for (const option of modes) option.disabled = !ready && !finished;
 }
 
-function setDirection(nextDirection) {
-  if (!gameActive || paused) {
-    return;
+function selectMode(value) {
+  mode = value;
+  if (!(mode in records)) {
+    records[mode] = 0;
+    try { records[mode] = Number(localStorage.getItem(`snake.best.${mode}`)) || 0; } catch { /* Storage unavailable. */ }
   }
-
-  if (!isOppositeDirection(nextDirection)) {
-    pendingDirection = nextDirection;
+  for (const option of modes) {
+    option.setAttribute('aria-pressed', option.dataset.mode === mode);
+    if (option.dataset.mode === mode) $('caption').textContent = option.textContent;
   }
+  $('rules').textContent = rules[mode];
+  game = SnakeGame.create(mode);
+  previous = game.body;
+  stats();
+  show('ready');
 }
 
-function handleInput(event) {
-  const { code } = event;
-  if (code === "KeyP") {
-    togglePause();
-    return;
-  }
-
-  const nextDirection = directionVectors[code];
-  if (!nextDirection) {
-    return;
-  }
-
-  event.preventDefault();
-  setDirection(nextDirection);
-}
-
-function startGame() {
-  resetState();
-  lastTime = 0;
+function start(direction = 1) {
+  game = SnakeGame.create(mode, direction);
+  previous = game.body;
   accumulator = 0;
-  gameActive = true;
-  paused = false;
-  resetButton.textContent = "Reset";
-  updatePauseButton();
-  updateStatus("Stay sharp!");
+  lastFrame = performance.now();
+  stats();
+  show('playing');
+  tone(440);
+  tone(660, .12, .08);
 }
 
-function endGame() {
-  gameActive = false;
-  paused = false;
-  resetButton.textContent = "Start";
-  updatePauseButton();
-  updateStatus("Game over. Press Start to try again.");
-}
-
-function togglePause() {
-  if (!gameActive) {
-    return;
-  }
-  paused = !paused;
-  updatePauseButton();
-  updateStatus(paused ? "Paused." : "Stay sharp!");
-}
-
-function step() {
-  direction = pendingDirection;
-  const nextHead = {
-    row: snake[0].row + direction.row,
-    column: snake[0].column + direction.column,
-  };
-
-  if (nextHead.row < 0 || nextHead.row >= rows || nextHead.column < 0 || nextHead.column >= columns) {
-    endGame();
-    return;
-  }
-
-  if (snake.some((segment) => segment.row === nextHead.row && segment.column === nextHead.column)) {
-    endGame();
-    return;
-  }
-
-  snake.unshift(nextHead);
-
-  if (snack && nextHead.row === snack.row && nextHead.column === snack.column) {
-    score += 10;
-    if (score % 50 === 0) {
-      speedLevel = Math.min(maxSpeed, speedLevel + 1);
-    }
-    placeSnack();
-  } else {
-    snake.pop();
+function pause() {
+  if (state === 'playing') show('paused');
+  else if (state === 'paused') {
+    lastFrame = performance.now();
+    show('playing');
   }
 }
 
-function update(time = 0) {
-  const delta = time - lastTime;
-  lastTime = time;
+function steer(direction) {
+  if (state === 'ready') start(direction);
+  else if (state === 'playing') SnakeGame.turn(game, direction);
+}
 
-  if (gameActive && !paused) {
+function announce(text) {
+  $('notice').textContent = text;
+  clearTimeout(messageTimer);
+  messageTimer = setTimeout(() => { $('notice').textContent = ''; }, 950);
+}
+
+function tick() {
+  const { score, speed, stage, bonus } = game;
+  previous = game.body.slice();
+  SnakeGame.step(game);
+  if (game.score !== score) {
+    stats();
+    const gold = game.score - score === 50;
+    view.burst(game.body[0], gold ? '#ffdf55' : '#ff487e', clock);
+    tone(gold ? 990 : 660);
+    tone(gold ? 1320 : 880, .1, .06);
+    const messages = [];
+    if (gold) messages.push('+50');
+    if (game.speed > speed) messages.push('Speed up!');
+    if (game.stage > stage) messages.push('New walls!');
+    if (game.bonus !== null && bonus !== game.bonus) messages.push('Gold fruit!');
+    if (messages.length) announce(messages.join(' · '));
+  }
+  if (game.result) {
+    show('ending');
+    const won = game.result === 'Board cleared';
+    view.burst(game.body[0], won ? '#beff56' : '#ff487e', clock);
+    (won ? [440, 660, 880] : [330, 220, 110]).forEach((note, i) => tone(note, .2, i * .1));
+    setTimeout(() => show('finished'), 450);
+  }
+}
+
+function frame(now) {
+  const delta = Math.max(0, Math.min(200, now - lastFrame));
+  lastFrame = now;
+  if (state !== 'paused') clock += delta;
+  if (state === 'playing') {
+    SnakeGame.advanceTime(game, delta);
     accumulator += delta;
-    const stepTime = 1000 / getSpeed();
-    if (accumulator >= stepTime) {
-      step();
-      accumulator = 0;
+    while (state === 'playing' && accumulator >= 1000 / game.speed) {
+      accumulator -= 1000 / game.speed;
+      tick();
     }
   }
-
-  drawBoard();
-  window.requestAnimationFrame(update);
+  const progress = game.result ? 1 : Math.min(1, accumulator * game.speed / 750);
+  view.render(game, previous, progress, clock, state === 'ready');
+  requestAnimationFrame(frame);
 }
 
-resetButton.addEventListener("click", startGame);
-pauseButton.addEventListener("click", togglePause);
-window.addEventListener("keydown", handleInput);
-touchButtons.forEach((button) => {
-  const action = button.dataset.action;
-  if (!action) {
-    return;
-  }
-  button.addEventListener("click", (event) => {
+for (const option of modes) option.onclick = () => selectMode(option.dataset.mode);
+$('start').onclick = () => state === 'paused' ? pause() : start();
+$('restart').onclick = () => start();
+$('quit').onclick = () => selectMode(mode);
+$('pause').onclick = pause;
+window.addEventListener('blur', () => { if (state === 'playing') pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') pause(); });
+window.addEventListener('keydown', event => {
+  const code = event.code;
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (keys[code]) {
     event.preventDefault();
-    if (!gameActive) {
-      startGame();
-    }
-    const nextDirection = touchDirectionMap[action];
-    if (nextDirection) {
-      setDirection(nextDirection);
-    }
-  });
+    if (!event.repeat) steer(keys[code]);
+  } else if (!event.repeat && code === 'KeyP') pause();
+  else if (code === 'Space' && (state === 'ready' || state === 'finished')) {
+    if (event.target.matches('button:not([aria-pressed=true])')) return;
+    event.preventDefault();
+    if (!event.repeat) start();
+  }
 });
-backButton.addEventListener("click", () => {
-  window.location.href = "../index.html";
-});
-
-resetButton.textContent = "Start";
-updateScoreboard();
-updateStatus("Press Start to play.");
-updatePauseButton();
-placeSnack();
-window.requestAnimationFrame(update);
+for (const button of document.querySelectorAll('[data-key]')) {
+  button.onpointerdown = event => {
+    if (event.button === 0) steer(keys[button.dataset.key]);
+  };
+  button.onclick = event => { if (!event.detail) steer(keys[button.dataset.key]); };
+}
+let origin;
+canvas.onpointerdown = event => {
+  if (!event.isPrimary) return;
+  canvas.setPointerCapture(event.pointerId);
+  origin = event;
+};
+canvas.onpointermove = event => {
+  if (!origin || origin.pointerId !== event.pointerId) return;
+  const dx = event.clientX - origin.clientX;
+  const dy = event.clientY - origin.clientY;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+  steer(Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : Math.sign(dy) * n);
+  origin = event;
+};
+canvas.onlostpointercapture = () => { origin = null; };
+selectMode(mode);
+lastFrame = performance.now();
+requestAnimationFrame(frame);

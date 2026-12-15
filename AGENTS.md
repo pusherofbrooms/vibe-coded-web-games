@@ -47,7 +47,7 @@
 - Retro Racer: Chase an endless pseudo-3D highway run inspired by arcade road racers, weaving through traffic, managing speed, and surviving three crashes.
 - River Raid: Atari 2600-inspired pixel flight with throttle control, stepped riverbanks and islands, fly-over refueling, destructible targets, and bridge restart checkpoints.
 - Tetris: Classic falling tetrominoes with next preview, line clears, score, and keyboard controls.
-- Snake: A grid-based classic with growing length, speed ramping, and keyboard controls.
+- Snake: Steer with keys, swipes, or the direction pad through Classic, Wraparound, and Challenge runs with per-mode records, growing walls, and timed gold fruit. Run `nix develop -c node --test snake/engine.test.mjs` for rule checks.
 - Breakout: Paddle-and-brick arcade classic with angle control, lives, and keyboard controls.
 - Space Invaders: Defend the base by clearing alien formations with shields, waves, and scoring.
 - Simon Says: Repeat the growing color-and-tone sequence using pads or keyboard cues.
