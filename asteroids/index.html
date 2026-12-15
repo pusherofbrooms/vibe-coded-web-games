@@ -1,87 +1,81 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Asteroids</title>
-    <link rel="stylesheet" href="asteroids.css" />
-    <link rel="stylesheet" href="../shell.css" />
-  </head>
-  <body>
-    <main class="window">
-      <header class="window__title">
-        <button id="back-button" type="button" aria-label="Back to Menu">‹ Menu</button>
-        <h1>Asteroids</h1>
-        <p>Drift through open space, blast rocks, and survive wave after wave.</p>
-      </header>
-
-      <section class="layout">
-        <div class="board">
-          <div class="status-bar">
-            <div class="status-bar__panel">
-              <span class="status-label">Score</span>
-              <span id="score">0</span>
-            </div>
-            <div class="status-bar__panel">
-              <span class="status-label">Lives</span>
-              <span id="lives">3</span>
-            </div>
-            <div class="status-bar__panel">
-              <span class="status-label">Level</span>
-              <span id="level">1</span>
-            </div>
-            <button class="reset" id="reset-game" type="button">Start</button>
-          </div>
-
-          <div class="playfield" aria-label="Asteroids playfield">
-            <canvas id="gameCanvas" tabindex="-1" width="800" height="600" role="img" aria-label="Asteroids game board" aria-describedby="game-controls status">Pilot your ship with the keyboard or on-screen controls. Score, lives and level appear above.</canvas>
-          </div>
-
-          <div class="touch-controls" aria-label="On-screen controls">
-            <div class="touch-controls__row">
-              <button type="button" data-action="left">Left</button>
-              <button type="button" data-action="thrust">Thrust</button>
-              <button type="button" data-action="right">Right</button>
-            </div>
-            <div class="touch-controls__row">
-              <button type="button" data-action="fire">Fire</button>
-            </div>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asteroids</title>
+  <link rel="stylesheet" href="asteroids.css?v=2">
+  <link rel="stylesheet" href="../shell.css">
+</head>
+<body>
+  <main>
+    <header>
+      <a href="../index.html" aria-label="Back to Menu">‹ Menu</a>
+      <h1>Asteroids</h1>
+      <button id="sound" aria-pressed="false">Sound off</button>
+      <button id="pause" disabled>Pause</button>
+    </header>
+    <section class="hud" aria-label="Flight stats">
+      <span>Score <b id="score">0</b></span>
+      <span>Best <b id="best">0</b></span>
+      <span><span id="resource">Lives</span> <b id="remaining">3</b></span>
+      <span>Wave <b id="wave">1</b></span>
+      <span id="chain">Combo <b id="combo">—</b></span>
+    </section>
+    <div class="layout">
+      <section class="board" aria-label="Game">
+        <div class="arena">
+          <canvas id="gameCanvas" width="800" height="600" tabindex="-1" aria-label="Asteroids playfield" aria-describedby="controls status"></canvas>
+          <div id="banner" hidden></div>
+          <div id="overlay" hidden>
+            <strong id="title"></strong>
+            <p id="summary"></p>
+            <div class="toolbar"><button id="resume">Resume</button> <button id="restart">Restart</button> <button id="quit">Modes</button></div>
           </div>
         </div>
-
-        <aside class="panel">
-          <section class="panel__section">
-            <h2>Controls</h2>
-            <ul class="controls" id="game-controls">
-              <li><strong>Turn:</strong> Arrow Left/Right or A/D</li>
-              <li><strong>Thrust:</strong> Arrow Up or W</li>
-              <li><strong>Fire:</strong> Space</li>
-              <li><strong>Pause:</strong> P</li>
-            </ul>
-          </section>
-
-          <section class="panel__section">
-            <h2>Actions</h2>
-            <div class="actions">
-              <button type="button" id="toggle-pause" disabled>Pause</button>
-            </div>
-          </section>
-
-          <section class="panel__section">
-            <h2>Status</h2>
-            <p id="status" role="status" aria-live="polite" aria-atomic="true">Press Start or Space to begin.</p>
-          </section>
-        </aside>
+        <div class="touch-controls" aria-label="Flight controls">
+          <button data-action="left" aria-label="Turn left">↶</button>
+          <button data-action="right" aria-label="Turn right">↷</button>
+          <button data-action="thrust">Thrust</button>
+          <button data-action="fire" id="fire">Start</button>
+        </div>
+        <output id="status"></output>
       </section>
-    </main>
-
-    <script src="js/input.js"></script>
-    <script src="js/collision.js"></script>
-    <script src="js/bullet.js"></script>
-    <script src="js/asteroid.js"></script>
-    <script src="js/ship.js"></script>
-    <script src="js/ui.js"></script>
-    <script src="js/effects.js"></script>
-    <script src="js/main.js"></script>
-  </body>
+      <aside class="modes">
+        <h2>Game mode</h2>
+        <div class="tabs">
+          <button data-mode="classic">Classic</button>
+          <button data-mode="survival">Survival</button>
+          <button data-mode="time">Time Attack</button>
+        </div>
+        <p id="rules"></p>
+        <section id="survival" hidden>
+          <h2>Field guide</h2>
+          <p><b class="red">»</b> Fast rock</p>
+          <p><b class="gold">+</b> Break for a pickup</p>
+          <p>Fly through <b class="cyan">S</b> for a shield or <b class="gold">T</b> for triple fire. Both last 8 seconds.</p>
+        </section>
+        <section id="controls">
+          <h2>Flight controls</h2>
+          <dl>
+            <dt>Turn</dt><dd>← → or A D</dd>
+            <dt>Thrust</dt><dd>↑ or W</dd>
+            <dt>Start / fire</dt><dd>Space</dd>
+            <dt>Pause</dt><dd>P</dd>
+          </dl>
+          <p>Hold fire for a steady burst. Turn and thrust against your drift to slow down.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <script src="js/collision.js?v=2"></script>
+  <script src="js/bullet.js?v=2"></script>
+  <script src="js/asteroid.js?v=2"></script>
+  <script src="js/ship.js?v=2"></script>
+  <script src="js/game.js"></script>
+  <script src="js/effects.js?v=2"></script>
+  <script src="js/ui.js?v=2"></script>
+  <script src="js/input.js?v=2"></script>
+  <script src="js/main.js?v=2"></script>
+</body>
 </html>

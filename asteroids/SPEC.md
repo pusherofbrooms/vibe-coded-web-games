@@ -1,4 +1,14 @@
-# Asteroids Clone - Technical Specification
+# Asteroids — current rules
+
+- Classic: three ships, five starting rocks, 20/50/100 points by descending size. Later waves contain five plus the wave number, up to 15. No score multiplier.
+- Survival: three ships, faster waves, fast red rocks and gold caches. Collect S for protection or T for triple fire within 12 seconds. Each lasts eight seconds.
+- Time Attack: 90 seconds of active play, unlimited respawns. No pickups.
+- Survival and Time Attack: consecutive breaks within two seconds increase the multiplier up to 5×. Crashes reset the chain. Records are local and separate by mode.
+- Turn with A/D or Left/Right, thrust with W or Up, start/fire with Space. Hold to repeat. Press P to pause or resume. Losing focus pauses play. Touch buttons support simultaneous inputs.
+- The 800 × 600 field wraps motion, collisions and rendering at both seams. Speed is capped at 360 pixels per second. A shield protects the ship for 1.5 seconds at wave start and three seconds after respawn.
+- States: ready, playing, paused, over. The shell owns the stats; the field shows wave announcements and pause/end overlays. See `AGENTS.md` for the current file layout.
+
+# Original design specification (historical)
 
 ## Overview
 

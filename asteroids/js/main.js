@@ -1,261 +1,98 @@
-const Canvas = document.getElementById('gameCanvas');
-const ctx = Canvas.getContext('2d');
-const effects = new SpaceEffects(Canvas.width, Canvas.height);
-const scoreElement = document.getElementById('score');
-const livesElement = document.getElementById('lives');
-const levelElement = document.getElementById('level');
-const statusElement = document.getElementById('status');
-const resetButton = document.getElementById('reset-game');
-const pauseButton = document.getElementById('toggle-pause');
-const backButton = document.getElementById('back-button');
-const touchButtons = document.querySelectorAll('.touch-controls button');
+'use strict';
 
-let lastTime = 0;
-let ship = null;
-let asteroids = [];
-let bullets = [];
-let gameState = 'MENU';
-let gameOverTime = 0;
+let game, state, best, audio;
+let sound = false;
+const controls = flightControls(action => {
+  if (action === 'fire' && (state === 'ready' || state === 'over')) start();
+}, togglePause);
 
-const GameState = {
-  MENU: 'MENU',
-  PLAYING: 'PLAYING',
-  PAUSED: 'PAUSED',
-  GAMEOVER: 'GAMEOVER'
-};
+function tone(hz, duration = .12) {
+  if (!sound) return;
+  const osc = audio.createOscillator(), gain = audio.createGain();
+  const now = audio.currentTime;
+  osc.frequency.value = hz;
+  osc.frequency.exponentialRampToValueAtTime(hz * .45, now + duration);
+  gain.gain.setValueAtTime(.055, now);
+  gain.gain.exponentialRampToValueAtTime(.001, now + duration);
+  osc.connect(gain).connect(audio.destination);
+  osc.start();
+  osc.stop(now + duration);
+}
 
-function updateStatus(message) {
-  if (statusElement) {
-    statusElement.textContent = message;
+function effect(event, body) {
+  if (event === 'break') effects.burst(body, body.kind === 'cache' ? '#ffd073' : '#bedbff');
+  if (event === 'hit') effects.burst(body, '#ff9862', 48);
+  if (event === 'collect') effects.burst(body, '#85ffff');
+  tone({break: 165, fire: 730, hit: 90, collect: 1250, wave: 480}[event], event === 'hit' ? .5 : .12);
+}
+
+function transition(next) {
+  state = next;
+  controls.clear();
+  showState(game, state);
+  updateStats(game, state, best);
+  if (state === 'playing') {
+    previous = performance.now();
+    canvas.focus({preventScroll: true});
   }
 }
 
-function updateHUD() {
-  if (!ship) {
-    if (scoreElement) scoreElement.textContent = '0';
-    if (livesElement) livesElement.textContent = '3';
-    if (levelElement) levelElement.textContent = '1';
-    return;
-  }
-
-  if (scoreElement) scoreElement.textContent = String(UI.score);
-  if (livesElement) livesElement.textContent = String(ship.lives);
-  if (levelElement) levelElement.textContent = String(UI.level);
+function select(mode) {
+  game = new Flight(mode);
+  game.emit = effect;
+  best = 0;
+  try { best = Number(localStorage.getItem(`asteroids.best.${mode}`)) || 0; } catch { /* Optional storage. */ }
+  effects.particles.length = 0;
+  transition('ready');
+  drawField(game, 0);
+  if (matchMedia('(orientation: landscape) and (max-height: 580px)').matches) window.scrollTo(0, 0);
 }
 
-function setPlaying() {
-  if (!pauseButton) {
-    return;
-  }
-  pauseButton.disabled = ![GameState.PLAYING, GameState.PAUSED].includes(gameState);
-  pauseButton.textContent = gameState === GameState.PAUSED ? 'Resume' : 'Pause';
-}
-
-function initGame() {
-  ship = new Ship();
-  asteroids = [];
-  bullets = [];
-  effects.particles = [];
-  UI.init();
-  
-  for (let i = 0; i < 5; i++) {
-    createAsteroid();
-  }
-  
-  gameState = GameState.PLAYING;
-  gameOverTime = 0;
-  updateHUD();
-  updateStatus('Destroy the asteroid field.');
-  if (resetButton) {
-    resetButton.textContent = 'Restart';
-  }
-  setPlaying(true);
-  Canvas.focus({ preventScroll: true });
-}
-
-function createAsteroid() {
-  let x, y;
-  do {
-    x = Math.random() * Canvas.width;
-    y = Math.random() * Canvas.height;
-  } while (Math.sqrt((x - ship.x) ** 2 + (y - ship.y) ** 2) < 100);
-  
-  asteroids.push(new Asteroid(x, y, 40));
-}
-
-function update(deltaTime) {
-  if (gameState !== GameState.PAUSED) effects.update(deltaTime);
-  if (gameState === GameState.GAMEOVER) {
-    if (Input.isDown('Space') && Date.now() - gameOverTime >= 2000) {
-      initGame();
-    }
-  } else if (gameState === GameState.PAUSED) {
-    return;
-  } else if (gameState === GameState.PLAYING) {
-    ship.update(deltaTime);
-    
-    bullets.forEach(bullet => bullet.update(deltaTime));
-    bullets = bullets.filter(bullet => !bullet.isDead());
-    
-    asteroids.forEach(asteroid => asteroid.update(deltaTime));
-    
-    for (let bIndex = bullets.length - 1; bIndex >= 0; bIndex--) {
-      const bullet = bullets[bIndex];
-      for (let aIndex = 0; aIndex < asteroids.length; aIndex++) {
-        const asteroid = asteroids[aIndex];
-        if (Collision.checkCircle(bullet.x, bullet.y, bullet.radius, asteroid.x, asteroid.y, asteroid.radius)) {
-          effects.explode(asteroid.x, asteroid.y);
-          UI.addScore(asteroid.getScore());
-          const newAsteroids = asteroid.split();
-          asteroids.splice(aIndex, 1);
-          asteroids.push(...newAsteroids);
-          bullets.splice(bIndex, 1);
-          break;
-        }
-      }
-    }
-    
-    for (let aIndex = 0; aIndex < asteroids.length; aIndex++) {
-      const asteroid = asteroids[aIndex];
-      if (!ship.isInvulnerable() && Collision.checkCircle(ship.x, ship.y, ship.radius, asteroid.x, asteroid.y, asteroid.radius)) {
-        const previousLives = ship.lives;
-        effects.explode(ship.x, ship.y, '#ffbd78');
-        ship.hit();
-        if (ship.lives < previousLives && ship.lives > 0) {
-          updateStatus('Shield active for 3 seconds — keep moving.');
-        } else if (gameState === GameState.GAMEOVER) {
-          updateStatus('Game over. Press Restart or Space to play again.');
-          setPlaying(false);
-        }
-        break;
-      }
-    }
-    
-    if (asteroids.length === 0 && gameState === GameState.PLAYING) {
-      UI.level++;
-      updateStatus(`Wave ${UI.level} — clear the field.`);
-      for (let i = 0; i < 5 + UI.level; i++) {
-        createAsteroid();
-      }
-    }
-
-    updateHUD();
-  }
-}
-
-function draw() {
-  effects.draw(ctx);
-  
-  if (gameState === GameState.MENU) {
-    UI.drawMessage(ctx, 'ASTEROIDS', 'Press SPACE to Start');
-  } else if (gameState === GameState.PLAYING) {
-    ship.draw(ctx);
-    bullets.forEach(bullet => bullet.draw(ctx));
-    asteroids.forEach(asteroid => asteroid.draw(ctx));
-    UI.draw(ctx);
-  } else if (gameState === GameState.PAUSED) {
-    ship.draw(ctx);
-    bullets.forEach(bullet => bullet.draw(ctx));
-    asteroids.forEach(asteroid => asteroid.draw(ctx));
-    UI.draw(ctx);
-    UI.drawMessage(ctx, 'PAUSED', 'Press P or Resume to continue');
-  } else if (gameState === GameState.GAMEOVER) {
-    UI.draw(ctx);
-    const canRestart = Date.now() - gameOverTime >= 2000;
-    UI.drawMessage(ctx, 'GAME OVER', `Final Score: ${UI.score} - ${canRestart ? 'Press SPACE to Restart' : 'Wait...'}`);
-  }
+function start() {
+  if (state !== 'ready') select(game.mode);
+  transition('playing');
+  tone(480);
 }
 
 function togglePause() {
-  if (gameState === GameState.PLAYING) {
-    gameState = GameState.PAUSED;
-    updateStatus('Paused.');
-    setPlaying(false);
-  } else if (gameState === GameState.PAUSED) {
-    gameState = GameState.PLAYING;
-    updateStatus('Destroy the asteroid field.');
-    setPlaying(true);
-    Canvas.focus({ preventScroll: true });
-  }
+  if (state === 'playing') transition('paused');
+  else if (state === 'paused') transition('playing');
 }
 
-function setTouchKey(action, isDown) {
-  if (action === 'left') Input.keys.ArrowLeft = isDown;
-  if (action === 'right') Input.keys.ArrowRight = isDown;
-  if (action === 'thrust') Input.keys.ArrowUp = isDown;
-  if (action === 'fire') Input.keys.Space = isDown;
+function leave() {
+  controls.clear();
+  if (state === 'playing') transition('paused');
 }
+window.addEventListener('blur', leave);
+document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
+for (const tab of tabs) tab.onclick = () => select(tab.dataset.mode);
+element('pause').onclick = element('resume').onclick = togglePause;
+element('restart').onclick = start;
+element('quit').onclick = () => select(game.mode);
+element('sound').onclick = () => {
+  audio ??= new AudioContext();
+  audio.resume();
+  sound = !sound;
+  text('sound', sound ? 'Sound on' : 'Sound off');
+  element('sound').setAttribute('aria-pressed', sound);
+  tone(750);
+};
 
-function bindUI() {
-  if (resetButton) {
-    resetButton.addEventListener('click', initGame);
-  }
-
-  if (pauseButton) {
-    pauseButton.addEventListener('click', togglePause);
-  }
-
-  if (backButton) {
-    backButton.addEventListener('click', () => {
-      window.location.href = '../index.html';
-    });
-  }
-
-  touchButtons.forEach((button) => {
-    const action = button.dataset.action;
-    if (!action) return;
-
-    const press = (event) => {
-      event.preventDefault();
-      button.setPointerCapture(event.pointerId);
-      setTouchKey(action, true);
-    };
-    const release = (event) => {
-      event.preventDefault();
-      setTouchKey(action, false);
-    };
-
-    button.addEventListener('pointerdown', press);
-    button.addEventListener('pointerup', release);
-    button.addEventListener('pointercancel', release);
-    button.addEventListener('lostpointercapture', release);
-  });
-
-  window.addEventListener('keydown', (event) => {
-    if (event.code === 'KeyP' && !event.repeat) {
-      event.preventDefault();
-      togglePause();
+let previous = 0;
+function frame(now) {
+  const dt = Math.max(0, (now - previous) / 1000);
+  previous = now;
+  if (state === 'playing') {
+    if (dt) game.update(dt, controls.read());
+    if (game.score > best) {
+      best = game.score;
+      try { localStorage.setItem(`asteroids.best.${game.mode}`, best); } catch { /* Session only. */ }
     }
-  });
-}
-
-function gameLoop(timestamp) {
-  const deltaTime = Math.max(0, Math.min((timestamp - lastTime) / 1000, 0.05));
-  lastTime = timestamp;
-  
-  if (gameState === GameState.MENU && Input.isDown('Space')) {
-    initGame();
+    drawField(game, dt);
+    if (game.over) transition('over');
+    else updateStats(game, state, best);
   }
-  
-  update(deltaTime);
-  draw();
-  
-  requestAnimationFrame(gameLoop);
+  requestAnimationFrame(frame);
 }
-
-function pauseOnLeave() {
-  Input.keys = {};
-  if (gameState === GameState.PLAYING) togglePause();
-}
-
-window.addEventListener('blur', pauseOnLeave);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pauseOnLeave();
-});
-
-Input.init();
-bindUI();
-setPlaying(false);
-updateHUD();
-updateStatus('Press Start or Space to begin.');
-requestAnimationFrame(gameLoop);
+select('classic');
+requestAnimationFrame(frame);

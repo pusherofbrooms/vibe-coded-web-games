@@ -1,127 +1,78 @@
+'use strict';
+
 class Ship {
   constructor() {
-    this.x = Canvas.width / 2;
-    this.y = Canvas.height / 2;
     this.radius = 15;
-    this.rotation = 0;
-    this.velocityX = 0;
-    this.velocityY = 0;
-    this.thrust = 200;
-    this.turnSpeed = 3;
-    this.shootCooldown = 0;
-    this.lives = 3;
-    this.respawnTimer = 0;
-    this.invulnerable = false;
-  }
-
-  update(deltaTime) {
-    if (this.respawnTimer > 0) {
-      this.respawnTimer -= deltaTime;
-      if (this.respawnTimer <= 0) {
-        this.invulnerable = false;
-        this.respawnTimer = 0;
-      }
-    }
-
-    if (Input.isDown('ArrowLeft') || Input.isDown('KeyA')) {
-      this.rotation -= this.turnSpeed * deltaTime;
-    }
-    if (Input.isDown('ArrowRight') || Input.isDown('KeyD')) {
-      this.rotation += this.turnSpeed * deltaTime;
-    }
-    if (Input.isDown('ArrowUp') || Input.isDown('KeyW')) {
-      this.velocityX += this.thrust * Math.cos(this.rotation) * deltaTime;
-      this.velocityY += this.thrust * Math.sin(this.rotation) * deltaTime;
-    }
-
-    this.x += this.velocityX * deltaTime;
-    this.y += this.velocityY * deltaTime;
-
-    if (Input.isDown('Space') && this.shootCooldown <= 0) {
-      this.shoot();
-      this.shootCooldown = 0.2;
-    }
-    if (this.shootCooldown > 0) {
-      this.shootCooldown -= deltaTime;
-    }
-
-    if (this.x < 0) this.x = Canvas.width;
-    if (this.x > Canvas.width) this.x = 0;
-    if (this.y < 0) this.y = Canvas.height;
-    if (this.y > Canvas.height) this.y = 0;
-  }
-
-  shoot() {
-    bullets.push(new Bullet(
-      this.x + Math.cos(this.rotation) * this.radius,
-      this.y + Math.sin(this.rotation) * this.radius,
-      this.rotation,
-      this.velocityX,
-      this.velocityY
-    ));
+    this.respawn();
+    this.shield = 0;
   }
 
   respawn() {
-    this.x = Canvas.width / 2;
-    this.y = Canvas.height / 2;
-    this.velocityX = 0;
-    this.velocityY = 0;
-    this.rotation = 0;
-    this.invulnerable = true;
-    this.respawnTimer = 3;
-    this.shootCooldown = 0;
-    Input.keys = {};
+    this.x = Field.width / 2;
+    this.y = Field.height / 2;
+    this.velocityX = this.velocityY = this.rotation = 0;
+    this.cooldown = this.spread = 0;
+    this.shield = 3;
+    this.thrusting = false;
   }
 
-  isInvulnerable() {
-    return this.invulnerable;
-  }
-
-  hit() {
-    if (this.invulnerable) return;
-    
-    this.lives--;
-    if (this.lives <= 0) {
-      gameState = 'GAMEOVER';
-      gameOverTime = Date.now();
-    } else {
-      this.respawn();
+  update(dt, input, game) {
+    this.shield = Math.max(0, this.shield - dt);
+    this.spread = Math.max(0, this.spread - dt);
+    this.cooldown = Math.max(0, this.cooldown - dt);
+    this.rotation += (Number(input.right) - Number(input.left)) * 3 * dt;
+    this.thrusting = input.thrust;
+    if (this.thrusting) {
+      this.velocityX += 200 * Math.cos(this.rotation) * dt;
+      this.velocityY += 200 * Math.sin(this.rotation) * dt;
+      const scale = Math.max(1, Math.hypot(this.velocityX, this.velocityY) / 360);
+      this.velocityX /= scale;
+      this.velocityY /= scale;
+    }
+    Field.move(this, dt);
+    if (input.fire && !this.cooldown) {
+      for (const offset of this.spread ? [-.24, 0, .24] : [0]) {
+        const angle = this.rotation + offset;
+        game.bullets.push(new Bullet(this.x + Math.cos(angle) * this.radius,
+          this.y + Math.sin(angle) * this.radius, angle, this.velocityX, this.velocityY));
+      }
+      this.cooldown = .2;
+      game.emit('fire', this);
     }
   }
 
   draw(ctx) {
-    if (this.respawnTimer > 0 && Math.floor(Date.now() / 100) % 2 === 0) return;
-
-    ctx.save();
-    ctx.translate(this.x, this.y);
-    ctx.rotate(this.rotation);
-    
-    ctx.beginPath();
-    ctx.moveTo(this.radius, 0);
-    ctx.lineTo(-this.radius * 0.5, -this.radius * 0.7);
-    ctx.lineTo(-this.radius * 0.5, this.radius * 0.7);
-    ctx.closePath();
-    ctx.fillStyle = '#123347';
-    ctx.fill();
-    ctx.shadowColor = '#2efcff';
-    ctx.shadowBlur = 12;
-    ctx.strokeStyle = '#7cffff';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    if (Input.isDown('ArrowUp') || Input.isDown('KeyW')) {
+    if (this.shield) {
+      ctx.fillStyle = '#5aeaff28';
+      ctx.strokeStyle = '#84fffc';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(-this.radius * 0.7, -this.radius * 0.5);
-      ctx.lineTo(-this.radius * 1.5, 0);
-      ctx.lineTo(-this.radius * 0.7, this.radius * 0.5);
-      ctx.closePath();
-      ctx.shadowColor = '#ff954f';
-      ctx.fillStyle = '#ffbd78';
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#ffe4aa';
       ctx.stroke();
     }
-
-    ctx.restore();
+    ctx.rotate(this.rotation);
+    ctx.shadowColor = '#13eaff';
+    ctx.shadowBlur = 13;
+    ctx.fillStyle = '#6cffff';
+    ctx.beginPath();
+    ctx.moveTo(-7, -5);
+    ctx.lineTo(this.thrusting ? -32 : -16, 0);
+    ctx.lineTo(-7, 5);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(19, 0);
+    ctx.lineTo(-13, 13);
+    ctx.lineTo(-7, 0);
+    ctx.lineTo(-13, -13);
+    ctx.closePath();
+    ctx.fillStyle = '#167697';
+    ctx.fill();
+    ctx.strokeStyle = '#baffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#edffff';
+    ctx.fillRect(-4, -2, 11, 4);
   }
 }

@@ -28,14 +28,11 @@
 - Load `../shell.css` after each game’s styles for muted slate panels, mint primary actions, clear focus states, and a top-left Menu control. Keep brighter arcade effects inside the playfield.
 - Maintain generous spacing for readability and accessibility.
 
-## UI Notes
-- Current inconsistency: Asteroids shows score/lives/level both in the shell status bar and in-canvas HUD; keep behavior as-is for now and standardize this presentation later across games.
-
 ## Menu Ordering
 - Keep the main menu list in alphabetical order by game title. Use direct links in `index.html` with an icon, a short description, and `data-category` for filtering.
 
 ## Game Descriptions
-- Asteroids: Pilot a drifting ship through wraparound space, shatter asteroid waves, and survive with limited lives.
+- Asteroids: Pilot a drifting ship through Classic waves, collect upgrades in Survival, or chase combos in a 90-second Time Attack. Run `nix develop -c node --test asteroids/engine.test.mjs` for rule checks.
 - Conway's Game of Life: A simulation sandbox with step/run controls, randomize (about 1/3 filled), speed slider, and classic presets (glider, pulsar, lightweight ship).
 - Defender: Patrol a wraparound frontier with thrust controls, shoot down landers, and rescue falling civilians.
 - Frogger: Dodge traffic and ride logs and turtles to five homes. Keyboard-aligned 3D, diagonal Iso, and Classic Canvas views share one simulation. Edit `frogger/isometric.js` and rebuild `frogger/isometric.bundle.js` as documented in README.md. When changing Frogger’s CSS, game script, or bundle, refresh its `?v=` tag in `frogger/index.html` with the first eight characters of its SHA-256 hash to avoid stale browser caches.
