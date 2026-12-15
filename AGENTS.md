@@ -7,6 +7,7 @@
 
 ## Development Principles
 - Keep the project framework-light (vanilla HTML/CSS/JS unless we decide otherwise).
+- All games must work both through a static HTTP server and when opening `index.html` directly via `file://`. Avoid runtime ES module imports, `fetch()` for local assets, and other features requiring HTTP. Verify both access methods after changes.
 - Prefer modular game implementations with shared UI utilities.
 - Keep UI states explicit (menu vs. game) to simplify navigation.
 - Give each game its own subdirectory under the project root.
@@ -48,7 +49,7 @@
 - River Raid: Atari 2600-inspired pixel flight with throttle control, stepped riverbanks and islands, fly-over refueling, destructible targets, and bridge restart checkpoints.
 - Tetris: Classic falling tetrominoes with next preview, line clears, score, and keyboard controls.
 - Snake: Steer with keys, swipes, or the direction pad through Classic, Wraparound, and Challenge runs with per-mode records, growing walls, and timed gold fruit. Run `nix develop -c node --test snake/engine.test.mjs` for rule checks.
-- Breakout: Paddle-and-brick arcade classic with angle control, lives, and keyboard controls.
+- Breakout: Clear six Arcade stages with combos, armored bricks and falling power-ups, or play endless Classic walls. Supports keyboard, drag, touch buttons and per-mode records. Run `nix develop -c node --test breakout/engine.test.mjs` for rule checks.
 - Space Invaders: Defend the base by clearing alien formations with shields, waves, and scoring.
 - Simon Says: Repeat the growing color-and-tone sequence using pads or keyboard cues.
 - Slalom: Carve a downhill line through progressively tighter gate combinations, managing steering momentum and trying to avoid five consecutive gate misses.

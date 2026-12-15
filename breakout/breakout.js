@@ -1,426 +1,162 @@
-const playfieldCanvas = document.getElementById("playfield");
-const scoreElement = document.getElementById("score");
-const livesElement = document.getElementById("lives");
-const levelElement = document.getElementById("level");
-const statusElement = document.getElementById("status");
-const resetButton = document.getElementById("reset-game");
-const pauseButton = document.getElementById("toggle-pause");
-const backButton = document.getElementById("back-button");
-const touchButtons = document.querySelectorAll(".touch-controls button");
+'use strict';
 
-const context = playfieldCanvas.getContext("2d");
+const el = id => document.getElementById(id);
+const canvas = el('playfield');
+const view = renderer(canvas);
+const tabs = document.querySelectorAll('[data-mode]');
+let game, best, recordKey, audio;
+let paused = false, sound = false;
+const held = new Set();
+let target = null;
 
-const playfieldWidth = playfieldCanvas.width;
-const playfieldHeight = playfieldCanvas.height;
-
-const paddle = {
-  width: 110,
-  height: 14,
-  speed: 420,
-  x: 0,
-  y: playfieldHeight - 32,
-};
-
-const ball = {
-  radius: 7,
-  speed: 260,
-  x: playfieldWidth / 2,
-  y: playfieldHeight / 2,
-  velocityX: 0,
-  velocityY: 0,
-  launched: false,
-};
-
-const brickLayout = {
-  rows: 5,
-  columns: 10,
-  width: 52,
-  height: 18,
-  padding: 8,
-  offsetTop: 50,
-};
-
-const brickColors = ["#f38c85", "#f3c26b", "#92d48c", "#6fb3e8", "#b08be8"];
-
-let bricks = [];
-let score = 0;
-let lives = 3;
-let level = 1;
-let lastTime = 0;
-let gameActive = false;
-let paused = false;
-let leftPressed = false;
-let rightPressed = false;
-
-function createBricks() {
-  const totalBrickWidth =
-    brickLayout.columns * brickLayout.width + (brickLayout.columns - 1) * brickLayout.padding;
-  const offsetLeft = Math.max(0, (playfieldWidth - totalBrickWidth) / 2);
-
-  bricks = [];
-  for (let row = 0; row < brickLayout.rows; row += 1) {
-    for (let column = 0; column < brickLayout.columns; column += 1) {
-      bricks.push({
-        row,
-        column,
-        x: offsetLeft + column * (brickLayout.width + brickLayout.padding),
-        y: brickLayout.offsetTop + row * (brickLayout.height + brickLayout.padding),
-        color: brickColors[row % brickColors.length],
-        active: true,
-      });
-    }
-  }
-}
-
-function resetPaddle() {
-  paddle.x = (playfieldWidth - paddle.width) / 2;
-  paddle.y = playfieldHeight - 32;
-}
-
-function resetBall() {
-  ball.x = paddle.x + paddle.width / 2;
-  ball.y = paddle.y - ball.radius - 2;
-  ball.velocityX = 0;
-  ball.velocityY = 0;
-  ball.launched = false;
-}
-
-function updateScoreboard() {
-  scoreElement.textContent = score;
-  livesElement.textContent = lives;
-  levelElement.textContent = level;
-}
-
-function updateStatus(message) {
-  statusElement.textContent = message;
-}
-
-function updatePauseButton() {
-  pauseButton.textContent = paused ? "Resume" : "Pause";
-}
-
-function startGame() {
-  score = 0;
-  lives = 3;
-  level = 1;
-  lastTime = 0;
-  gameActive = true;
+function reset(mode) {
+  game = newGame(mode);
   paused = false;
-  resetButton.textContent = "Reset";
-  updatePauseButton();
-  resetPaddle();
-  resetBall();
-  createBricks();
-  updateScoreboard();
-  updateStatus("Press Space to launch the ball.");
+  target = null;
+  held.clear();
+  recordKey = `breakout.best.${mode}`;
+  best = 0;
+  try { best = Number(localStorage.getItem(recordKey)) || 0; } catch { /* Storage optional. */ }
+  for (const tab of tabs) tab.setAttribute('aria-pressed', tab.dataset.mode === mode);
+  el('powers').hidden = game.classic;
+  el('rules').textContent = game.classic
+    ? 'Endless walls, faster each round. No power-ups, just angles and timing.'
+    : 'Clear six stages. Chain breaks before a paddle hit for up to 5× points. Striped bricks take two hits.';
+  sync();
 }
 
-function endGame(won) {
-  gameActive = false;
-  paused = false;
-  resetButton.textContent = "Start";
-  updatePauseButton();
-  if (won) {
-    updateStatus("You cleared the wall! Press Start to play again.");
-  } else {
-    updateStatus("Out of lives. Press Start to try again.");
+function sync() {
+  if (game.score > best) {
+    best = game.score;
+    try { localStorage.setItem(recordKey, best); } catch { /* Keep the session record. */ }
   }
+  const ended = ['lost', 'won'].includes(game.state);
+  const playing = game.state === 'playing';
+  const started = playing || game.lives < 3 || game.level > 1;
+  const stage = game.classic ? `Wall ${game.level}` : `${game.level}/${stages.length} · ${stages[game.level - 1]}`;
+  const hint = paused ? 'Paused' : ended ? `${game.score} points` : playing ? `${game.bricks.filter(b => b.hp).length} bricks left` : 'Tap or press Space to launch';
+  const labels = {
+    score: game.score, best, lives: game.lives, level: game.level,
+    combo: game.combo > 1 ? `×${game.combo}` : '—',
+    pause: paused ? 'Resume' : 'Pause', status: `${stage} · ${hint}`,
+    title: paused ? 'Paused' : game.state === 'won' ? 'All stages clear!' : 'Game over',
+    launch: playing ? 'In play' : 'Launch',
+  };
+  for (const [id, value] of Object.entries(labels)) {
+    if (el(id).textContent !== String(value)) el(id).textContent = value;
+  }
+  el('overlay').hidden = !paused && !ended;
+  el('resume').hidden = !paused;
+  el('pause').disabled = ended || !started;
+  el('launch').disabled = playing || paused || ended;
+  for (const tab of tabs) tab.disabled = started && !ended;
 }
 
 function togglePause() {
-  if (!gameActive) {
-    return;
-  }
+  if (el('pause').disabled) return;
   paused = !paused;
-  updatePauseButton();
-  updateStatus(paused ? "Paused." : "Press Space to launch the ball.");
+  target = null;
+  held.clear();
+  sync();
 }
 
-function launchBall() {
-  if (!gameActive || paused || ball.launched) {
-    return;
-  }
-  const direction = Math.random() < 0.5 ? -1 : 1;
-  ball.velocityX = direction * ball.speed * 0.6;
-  ball.velocityY = -ball.speed;
-  ball.launched = true;
-  updateStatus("Stay sharp!");
+function start() {
+  if (paused) return togglePause();
+  if (['lost', 'won'].includes(game.state)) reset(game.classic ? 'classic' : 'arcade');
+  launch(game);
+  sync();
 }
 
-function clamp(value, min, max) {
-  return Math.min(Math.max(value, min), max);
+function tone(frequency) {
+  if (!sound || !audio) return;
+  const osc = audio.createOscillator(), volume = audio.createGain();
+  osc.frequency.value = frequency;
+  volume.gain.setValueAtTime(.065, audio.currentTime);
+  volume.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .13);
+  osc.connect(volume).connect(audio.destination);
+  osc.start();
+  osc.stop(audio.currentTime + .14);
 }
 
-function handleBrickCollision() {
-  let remaining = 0;
-  bricks.forEach((brick) => {
-    if (!brick.active) {
-      return;
-    }
-    remaining += 1;
-    if (
-      ball.x + ball.radius < brick.x ||
-      ball.x - ball.radius > brick.x + brickLayout.width ||
-      ball.y + ball.radius < brick.y ||
-      ball.y - ball.radius > brick.y + brickLayout.height
-    ) {
-      return;
-    }
-
-    const overlapLeft = ball.x + ball.radius - brick.x;
-    const overlapRight = brick.x + brickLayout.width - (ball.x - ball.radius);
-    const overlapTop = ball.y + ball.radius - brick.y;
-    const overlapBottom = brick.y + brickLayout.height - (ball.y - ball.radius);
-    const minOverlap = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
-
-    if (minOverlap === overlapLeft || minOverlap === overlapRight) {
-      ball.velocityX *= -1;
-    } else {
-      ball.velocityY *= -1;
-    }
-
-    brick.active = false;
-    score += 10;
-  });
-
-  if (remaining === 0) {
-    level += 1;
-    ball.speed = Math.min(420, ball.speed + 30);
-    createBricks();
-    resetPaddle();
-    resetBall();
-    updateScoreboard();
-    updateStatus("Wall cleared! Press Space to launch the next round.");
-  }
+function effect(event, object) {
+  if (event === 'brick') view.burst(object);
+  if (event === 'clear' || event === 'miss') target = null;
+  tone({brick: 360 + game.combo * 70, bounce: 240, catch: 880, miss: 105, clear: 1100}[event]);
+  sync();
 }
 
-function handlePaddleCollision() {
-  if (
-    ball.y + ball.radius < paddle.y ||
-    ball.x + ball.radius < paddle.x ||
-    ball.x - ball.radius > paddle.x + paddle.width ||
-    ball.y - ball.radius > paddle.y + paddle.height
-  ) {
-    return;
-  }
+el('sound').onclick = () => {
+  audio ??= new AudioContext();
+  audio.resume();
+  sound = !sound;
+  el('sound').textContent = sound ? 'Sound on' : 'Sound off';
+  el('sound').setAttribute('aria-pressed', sound);
+  tone(660);
+};
+el('pause').onclick = el('resume').onclick = togglePause;
+el('restart').onclick = () => reset(game.classic ? 'classic' : 'arcade');
+el('launch').onclick = start;
+for (const tab of tabs) tab.onclick = () => reset(tab.dataset.mode);
 
-  const paddleCenter = paddle.x + paddle.width / 2;
-  const relativeHit = (ball.x - paddleCenter) / (paddle.width / 2);
-  const clampedHit = clamp(relativeHit, -1, 1);
-  const bounceAngle = clampedHit * (Math.PI / 3);
-  const speed = Math.sqrt(ball.velocityX ** 2 + ball.velocityY ** 2) || ball.speed;
-  ball.velocityX = speed * Math.sin(bounceAngle);
-  ball.velocityY = -Math.abs(speed * Math.cos(bounceAngle));
-  ball.y = paddle.y - ball.radius - 1;
-}
-
-function updateBall(deltaSeconds) {
-  if (!ball.launched) {
-    ball.x = paddle.x + paddle.width / 2;
-    ball.y = paddle.y - ball.radius - 2;
-    return;
-  }
-
-  ball.x += ball.velocityX * deltaSeconds;
-  ball.y += ball.velocityY * deltaSeconds;
-
-  if (ball.x - ball.radius <= 0) {
-    ball.x = ball.radius;
-    ball.velocityX *= -1;
-  } else if (ball.x + ball.radius >= playfieldWidth) {
-    ball.x = playfieldWidth - ball.radius;
-    ball.velocityX *= -1;
-  }
-
-  if (ball.y - ball.radius <= 0) {
-    ball.y = ball.radius;
-    ball.velocityY *= -1;
-  }
-
-  if (ball.y - ball.radius > playfieldHeight) {
-    lives -= 1;
-    updateScoreboard();
-    if (lives <= 0) {
-      endGame(false);
-      return;
-    }
-    resetPaddle();
-    resetBall();
-    updateStatus("Life lost. Press Space to launch again.");
-  }
-
-  handlePaddleCollision();
-  handleBrickCollision();
-}
-
-function updatePaddle(deltaSeconds) {
-  if (!leftPressed && !rightPressed) {
-    return;
-  }
-
-  const direction = rightPressed ? 1 : -1;
-  paddle.x += direction * paddle.speed * deltaSeconds;
-  paddle.x = clamp(paddle.x, 0, playfieldWidth - paddle.width);
-  if (!ball.launched) {
-    ball.x = paddle.x + paddle.width / 2;
-  }
-}
-
-function drawBackground() {
-  context.fillStyle = "#142034";
-  context.fillRect(0, 0, playfieldWidth, playfieldHeight);
-}
-
-function drawBricks() {
-  bricks.forEach((brick) => {
-    if (!brick.active) {
-      return;
-    }
-    context.fillStyle = brick.color;
-    context.fillRect(brick.x, brick.y, brickLayout.width, brickLayout.height);
-    context.strokeStyle = "rgba(0, 0, 0, 0.25)";
-    context.strokeRect(brick.x + 0.5, brick.y + 0.5, brickLayout.width - 1, brickLayout.height - 1);
-  });
-}
-
-function drawPaddle() {
-  context.fillStyle = "#8fa6d6";
-  context.fillRect(paddle.x, paddle.y, paddle.width, paddle.height);
-  context.strokeStyle = "#2a3c57";
-  context.strokeRect(paddle.x + 0.5, paddle.y + 0.5, paddle.width - 1, paddle.height - 1);
-}
-
-function drawBall() {
-  context.beginPath();
-  context.fillStyle = "#f2f1f0";
-  context.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
-  context.fill();
-  context.strokeStyle = "#2a3c57";
-  context.stroke();
-}
-
-function update(time = 0) {
-  if (lastTime === 0) {
-    lastTime = time;
-  }
-  const delta = Math.min(0.05, Math.max(0, (time - lastTime) / 1000));
-  lastTime = time;
-
-  if (gameActive && !paused) {
-    updatePaddle(delta);
-    updateBall(delta);
-  }
-
-  drawBackground();
-  drawBricks();
-  drawPaddle();
-  drawBall();
-  window.requestAnimationFrame(update);
-}
-
-function handleInput(event) {
-  const { code, type } = event;
-  if (code === "KeyP" && type === "keydown") {
-    togglePause();
-    return;
-  }
-
-  if (code === "Space" && type === "keydown") {
-    event.preventDefault();
-    if (!gameActive) {
-      startGame();
-      launchBall();
-      return;
-    }
-    if (paused) {
-      togglePause();
-      return;
-    }
-    launchBall();
-    return;
-  }
-
-  if (code === "ArrowLeft" || code === "KeyA") {
-    event.preventDefault();
-    leftPressed = type === "keydown";
-  }
-
-  if (code === "ArrowRight" || code === "KeyD") {
-    event.preventDefault();
-    rightPressed = type === "keydown";
-  }
-}
-
-function startMove(direction) {
-  if (!gameActive || paused) {
-    return;
-  }
-  if (direction === "left") {
-    leftPressed = true;
-    rightPressed = false;
-  } else if (direction === "right") {
-    rightPressed = true;
-    leftPressed = false;
-  }
-}
-
-function stopMove(direction) {
-  if (direction === "left") {
-    leftPressed = false;
-  } else if (direction === "right") {
-    rightPressed = false;
-  }
-}
-
-resetButton.addEventListener("click", startGame);
-pauseButton.addEventListener("click", togglePause);
-window.addEventListener("keydown", handleInput);
-window.addEventListener("keyup", handleInput);
-touchButtons.forEach((button) => {
-  const action = button.dataset.action;
-  if (!action) {
-    return;
-  }
-  const activate = () => {
-    if (!gameActive) {
-      startGame();
-    }
-    if (action === "launch") {
-      launchBall();
-      return;
-    }
-    startMove(action);
-  };
-
-  const deactivate = () => {
-    if (action === "launch") {
-      return;
-    }
-    stopMove(action);
-  };
-
-  button.addEventListener("pointerdown", (event) => {
-    event.preventDefault();
-    activate();
-  });
-  button.addEventListener("pointerup", deactivate);
-  button.addEventListener("pointerleave", deactivate);
-  button.addEventListener("click", (event) => {
-    event.preventDefault();
-    activate();
-    if (action !== "launch") {
-      stopMove(action);
-    }
-  });
+// Pointer clicks shouldn't leave Space bound to the last clicked button.
+document.addEventListener('click', e => {
+  if (e.detail && e.target.matches('button')) e.target.blur();
 });
-backButton.addEventListener("click", () => {
-  window.location.href = "../index.html";
+const keys = new Set(['ArrowLeft', 'KeyA', 'ArrowRight', 'KeyD']);
+window.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (keys.has(e.code)) {
+    e.preventDefault();
+    held.add(e.code);
+    target = null;
+  } else if (e.code === 'Space' || e.code === 'KeyP') {
+    if (e.code === 'Space' && e.target.matches('button:focus-visible')) return;
+    e.preventDefault();
+    if (!e.repeat) e.code === 'Space' ? start() : togglePause();
+  }
+});
+window.addEventListener('keyup', e => held.delete(e.code));
+window.addEventListener('blur', () => {
+  held.clear();
+  if (!paused && game.state === 'playing') togglePause();
 });
 
-resetPaddle();
-resetBall();
-createBricks();
-updateScoreboard();
-updateStatus("Press Start to play.");
-updatePauseButton();
-window.requestAnimationFrame(update);
+for (const id of ['left', 'right']) {
+  const button = el(id);
+  button.onpointerdown = e => {
+    button.setPointerCapture(e.pointerId);
+    held.add(id);
+    target = null;
+  };
+  button.onlostpointercapture = () => held.delete(id);
+  button.onclick = e => {
+    if (!e.detail) target = game.x + (id === 'left' ? -40 : 40);
+  };
+}
+function steer(e) {
+  const rect = canvas.getBoundingClientRect();
+  target = (e.clientX - rect.left) * W / rect.width;
+}
+canvas.onpointerdown = e => {
+  canvas.setPointerCapture(e.pointerId);
+  steer(e);
+  start();
+};
+canvas.onpointermove = e => {
+  if (e.pointerType === 'mouse' || canvas.hasPointerCapture(e.pointerId)) steer(e);
+};
+
+let previous = 0;
+function frame(now) {
+  const dt = Math.min((now - previous) / 1000, .05);
+  previous = now;
+  if (!paused) {
+    const left = held.has('left') || held.has('ArrowLeft') || held.has('KeyA');
+    const right = held.has('right') || held.has('ArrowRight') || held.has('KeyD');
+    step(game, dt, target ?? game.x + (right - left) * 500 * dt, effect);
+    view.draw(game, dt);
+  }
+  requestAnimationFrame(frame);
+}
+reset('arcade');
+requestAnimationFrame(frame);
