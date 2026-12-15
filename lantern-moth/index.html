@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lantern Moth</title>
+  <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="../shell.css">
+</head>
+<body>
+  <main>
+    <header>
+      <a href="../index.html" aria-label="Back to Menu">‹ Menu</a>
+      <h1>Lantern Moth</h1>
+      <button id="sound" aria-pressed="false">Sound off</button>
+      <button id="start-button">Start</button>
+    </header>
+    <section class="stats" aria-label="Run statistics">
+      <span>Score<b id="score">0</b></span>
+      <span>Best<b id="best">0</b></span>
+      <span>Lives<b id="lives">3</b></span>
+      <span>Garden<b id="level">1</b></span>
+      <span>Sparks<b id="remaining"></b></span>
+    </section>
+    <div class="layout">
+      <section class="garden">
+        <canvas width="1104" height="912" aria-label="Maze. Swipe to steer the gold moth."></canvas>
+        <div id="overlay" hidden>
+          <strong id="title"></strong>
+          <p id="summary"></p>
+          <button id="resume">Resume</button>
+          <button id="restart">Restart</button>
+        </div>
+      </section>
+      <aside class="panel">
+        <div class="actions">
+          <p role="status" id="status"></p>
+          <div class="meter"><div id="power"></div></div>
+        </div>
+        <div class="steer">
+          <h2>Steer</h2>
+          <div class="pad">
+            <button data-dir="3" aria-label="Up">↑</button>
+            <button data-dir="2" aria-label="Left">←</button>
+            <button data-dir="1" aria-label="Down">↓</button>
+            <button data-dir="0" aria-label="Right">→</button>
+          </div>
+          <p>Swipe or use the arrows<span class="keys"><br>WASD · Space to start · P to pause</span></p>
+        </div>
+        <section class="guide">
+          <h2>Garden guide</h2>
+          <p><b>Gather every spark</b> to advance. Use the side passages to cross the garden.</p>
+          <p><b>Pink flowers</b> let you catch spiders. Chain catches for bigger bonuses before the glow fades.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <script src="engine.js"></script>
+  <script src="render.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

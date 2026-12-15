@@ -1,0 +1,69 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100svh; display: grid; place-items: center; }
+main { width: min(96vw, 1160px, 89svh + 270px); padding: 12px 0; }
+header, .stats, .layout { display: flex; align-items: center; gap: 10px; }
+header a { display: grid; place-items: center; text-decoration: none; white-space: nowrap; }
+button { touch-action: manipulation; }
+h1 { margin: 0 auto 0 4px; color: #ffe5a6; font: italic bold clamp(24px, 3.6vw, 38px)/1.1 Georgia, serif; letter-spacing: -.035em; }
+.stats, aside { border: 1px solid var(--line); }
+.stats { justify-content: space-around; margin: 12px 0; background: var(--surface); border-radius: 14px; padding: 8px; }
+.stats span { color: var(--quiet); font: bold 12px monospace; text-transform: uppercase; letter-spacing: .08em; text-align: center; }
+.stats b { margin-left: 10px; color: white; font-size: 21px; vertical-align: middle; }
+.stats #score { color: #ffdf8c; }
+.stats #best { color: var(--accent); }
+.layout { align-items: stretch; gap: 16px; }
+.garden { position: relative; flex: 1; min-width: 0; align-self: center; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px #45655e; }
+canvas { display: block; width: 100%; touch-action: none; }
+#overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #050c1cce; gap: 10px; }
+#overlay strong { font: bold italic clamp(28px, 5vw, 52px) Georgia, serif; color: #ffe5a6; }
+#overlay button { min-height: 42px; padding: 6px 24px; background: var(--accent); border: none; color: #0b2b27; font: 650 16px system-ui; border-radius: 10px; cursor: pointer; }
+#overlay #restart { background: var(--surface); color: white; }
+aside { flex: 0 0 260px; display: flex; flex-direction: column; justify-content: space-evenly; padding: 16px; gap: 16px; }
+h2 { margin: 0 0 8px; }
+p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--quiet); }
+.guide b { color: #ffdf8c; }
+.guide p:last-child b { color: #ffa8ce; }
+.guide p + p { margin-top: 10px; }
+header #start-button { background: var(--accent); color: #0b2b27; min-width: 74px; }
+header #sound { min-width: 96px; }
+.actions #status { color: #f6e5b5; text-align: center; margin: 8px 0 0; min-height: 21px; }
+.meter { background: #0c1725; border-radius: 6px; height: 5px; margin-top: 6px; overflow: hidden; }
+#power { background: #ff99c0; height: 100%; transform-origin: left; }
+.pad { display: grid; gap: 6px; grid-template-columns: repeat(3, 1fr); }
+.pad button { font-size: 25px; min-height: 48px; user-select: none; touch-action: none; }
+.pad button:first-child { grid-column: 2; }
+.pad button:nth-child(2) { grid-column: 1; }
+.pad button:active { background: #31665d; }
+@media (max-width: 860px) and (orientation: portrait), (max-width: 519px) {
+  main { width: min(96vw, 690px); }
+  header { gap: 5px; }
+  h1 { margin-left: 0; font-size: clamp(18px, 5.6vw, 26px); }
+  .stats { margin: 8px 0; gap: 2px; }
+  .stats span { font-size: 10px; }
+  .stats b { display: block; margin: 0; font-size: 17px; }
+  .layout { flex-direction: column; gap: 10px; }
+  .garden { width: 100%; }
+  aside { flex-basis: auto; padding: 10px; gap: 10px; }
+  .actions #status { margin: 0; font-size: 13px; }
+  .pad { max-width: 350px; margin: auto; }
+  .steer h2, .guide h2 { display: none; }
+  .steer p { text-align: center; font-size: 13px; }
+  .steer .keys { display: none; }
+  .guide p, .guide p + p { font-size: 13px; margin-top: 4px; }
+}
+@media (max-height: 660px) and (orientation: landscape) and (min-width: 520px) {
+  main { width: min(97vw, 120svh + 76px); padding: 4px 0; }
+  .layout { gap: 10px; }
+  .guide, .steer h2, .steer p { display: none; }
+  .stats { margin: 5px 0; padding: 3px; }
+  .stats b { font-size: 16px; margin-left: 3px; }
+  .stats span { font-size: 10px; }
+  aside { flex-basis: 185px; padding: 6px; gap: 5px; }
+  .actions #status { font-size: 12px; }
+  .pad button { min-height: 42px; }
+}
+@media (max-width: 385px) {
+  header #sound, header #start-button, main header a { min-width: 0; font-size: 12px; padding: 4px; white-space: nowrap; }
+  h1 { font-size: 17px; }
+}

@@ -40,10 +40,10 @@
 - Frogger: Dodge traffic and ride logs and turtles to five homes. Keyboard-aligned 3D, diagonal Iso, and Classic Canvas views share one simulation. Edit `frogger/isometric.js` and rebuild `frogger/isometric.bundle.js` as documented in README.md. When changing Frogger’s CSS, game script, or bundle, refresh its `?v=` tag in `frogger/index.html` with the first eight characters of its SHA-256 hash to avoid stale browser caches.
 - Hamurabi: Rule ancient Sumeria for ten years, balancing grain, land, and population through yearly reports and decisions.
 - Joust: Ride a flying mount through a wraparound arena, defeat enemy riders by striking from above, and manage egg/hatchling threats over escalating waves.
+- Lantern Moth: Guide a moth through moonlit hedge mazes, collecting sparks and picking flowers to chase spiders. `pacman/index.html` redirects old bookmarks. Test with `nix develop -c node --test lantern-moth/engine.test.mjs`.
 - Minesweeper: A classic grid with beginner/intermediate/expert sizes, first-click safety, flagging, timer, and a reset face.
 - Missile Command: Defend six cities from incoming waves, intercepting missiles with expanding blasts aimed by mouse or touch, with Space-to-start and P-to-pause controls.
 - Nightline: Match looping riders to buses across 200 puzzles in ten chapters, with variable bays, mixed fleets, barriers, mystery routes, tunnels, and local progress backups.
-- Pac-Man: Navigate maze corridors, eat pellets and power pellets, dodge ghosts, and clear each board while chasing high scores.
 - Retro Racer: Chase an endless pseudo-3D highway run inspired by arcade road racers, weaving through traffic, managing speed, and surviving three crashes.
 - River Raid: Atari 2600-inspired pixel flight with throttle control, stepped riverbanks and islands, fly-over refueling, destructible targets, and bridge restart checkpoints.
 - Tetris: Classic falling tetrominoes with next preview, line clears, score, and keyboard controls.

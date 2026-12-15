@@ -11,10 +11,10 @@ A browser-based collection of simple games and puzzles with a dark, neon arcade-
 - Hamurabi
 - Joust
 - Klondike Solitaire
+- Lantern Moth
 - Minesweeper
 - Missile Command
 - Nightline
-- Pac-Man
 - Retro Racer
 - River Raid
 - Simon Says
