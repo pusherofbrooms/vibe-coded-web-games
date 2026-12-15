@@ -24,14 +24,14 @@
 
 ## UI Style
 - Keep the UI in a dark mode arcade theme.
-- Prefer neon accents, dark gradients, soft glow effects, and clear focus states.
+- Load `../shell.css` after each game’s styles for muted slate panels, mint primary actions, clear focus states, and a top-left Menu control. Keep brighter arcade effects inside the playfield.
 - Maintain generous spacing for readability and accessibility.
 
 ## UI Notes
 - Current inconsistency: Asteroids shows score/lives/level both in the shell status bar and in-canvas HUD; keep behavior as-is for now and standardize this presentation later across games.
 
 ## Menu Ordering
-- Keep the main menu list in alphabetical order by game title.
+- Keep the main menu list in alphabetical order by game title. Use direct links in `index.html` with an icon, a short description, and `data-category` for filtering.
 
 ## Game Descriptions
 - Asteroids: Pilot a drifting ship through wraparound space, shatter asteroid waves, and survive with limited lives.

@@ -1,47 +1,114 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Games & Puzzles</title>
-    <link rel="stylesheet" href="styles.css?v=20260701-arcade" />
-  </head>
-  <body>
-    <main>
-      <header>
-        <h1>Games & Puzzles</h1>
-        <p>Pick a game to start, then return here anytime.</p>
-      </header>
-
-      <section class="menu" aria-label="Game menu">
-          <button type="button" data-game="asteroids" data-href="asteroids/index.html">Asteroids</button>
-          <button type="button" data-game="breakout" data-href="breakout/index.html">Breakout</button>
-          <button type="button" data-game="conway" data-href="game-of-life/index.html">Conway's Game of Life</button>
-        <button type="button" data-game="defender" data-href="defender/index.html">Defender</button>
-        <button type="button" data-game="frogger" data-href="frogger/index.html">Frogger</button>
-        <button type="button" data-game="hamurabi" data-href="hamurabi/index.html">Hamurabi</button>
-        <button type="button" data-game="joust" data-href="joust/index.html">Joust</button>
-        <button type="button" data-game="klondike-solitaire" data-href="klondike-solitaire/index.html">Klondike Solitaire</button>
-        <button type="button" data-game="minesweeper" data-href="minesweeper/index.html">Minesweeper</button>
-        <button type="button" data-game="missile-command" data-href="missile-command/index.html">Missile Command</button>
-        <button type="button" data-game="nightline" data-href="nightline/index.html">Nightline</button>
-        <button type="button" data-game="pacman" data-href="pacman/index.html">Pac-Man</button>
-        <button type="button" data-game="retro-racer" data-href="retro-racer/index.html">Retro Racer</button>
-        <button type="button" data-game="river-raid" data-href="river-raid/index.html">River Raid</button>
-        <button type="button" data-game="simon-says" data-href="simon-says/index.html">Simon Says</button>
-        <button type="button" data-game="slalom" data-href="slalom/index.html">Slalom</button>
-        <button type="button" data-game="snake" data-href="snake/index.html">Snake</button>
-        <button type="button" data-game="space-invaders" data-href="space-invaders/index.html">Space Invaders</button>
-        <button type="button" data-game="tetris" data-href="tetris/index.html">Tetris</button>
-      </section>
-
-      <footer class="menu-footer" aria-label="Project links">
-        <p>Project resources</p>
-        <a class="menu-footer__link" href="project-virtues-deck.html">Project Virtues Slides</a>
-      </footer>
-
-    </main>
-
-    <script src="main.js?v=20260207"></script>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Games &amp; Puzzles</title>
+  <link rel="stylesheet" href="shell.css">
+  <link rel="stylesheet" href="styles.css?v=library">
+</head>
+<body>
+  <main class="library">
+    <header>
+      <h1>Games &amp; Puzzles</h1>
+      <button type="button" id="random" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="8" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="16" cy="16" r="1.6"/></svg>
+        Surprise me
+      </button>
+    </header>
+    <section class="filters" aria-label="Filter games" hidden>
+      <div role="group" aria-label="Category">
+        <button type="button" aria-pressed="true" data-filter="all">All games</button>
+        <button type="button" aria-pressed="false" data-filter="arcade">Arcade</button>
+        <button type="button" aria-pressed="false" data-filter="puzzle">Puzzles</button>
+        <button type="button" aria-pressed="false" data-filter="strategy">Strategy</button>
+      </div>
+      <label>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" placeholder="Find a game" aria-label="Find a game" autocomplete="off">
+      </label>
+    </section>
+    <nav class="menu" aria-label="Game menu">
+      <a data-game="asteroids" data-category="arcade" href="asteroids/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#b4c2db" d="M1 6 6 1h5l4 5-1 6-6 3-5-2z"/><path fill="#69799c" d="M4 5h4v3H4zm6 4h2v2h-2zM2 9l5 4 7-3v2l-6 3-5-2z"/></svg>
+        <span>Asteroids<small>Break apart rocks in open space.</small></span>
+      </a>
+      <a data-game="breakout" data-category="arcade" href="breakout/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#ff8d80" d="M0 1h7v3H0zm8 0h8v3H8z"/><path fill="#ffc782" d="M0 5h4v3H0zm5 0h6v3H5zm7 0h4v3h-4z"/><path fill="#9fdfed" d="M4 13h8v2H4zm5-4h2v2H9z"/></svg>
+        <span>Breakout<small>Bounce the ball through walls of bricks.</small></span>
+      </a>
+      <a data-game="conway" data-category="strategy" href="game-of-life/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#90e0ca" d="M6 1h4v4H6zm5 5h4v4h-4zM1 11h4v4H1zm5 0h4v4H6zm5 0h4v4h-4z"/></svg>
+        <span>Conway's Game of Life<small>Plant a pattern and watch it evolve.</small></span>
+      </a>
+      <a data-game="defender" data-category="arcade" href="defender/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#b0b7ff" d="M1 13V8h3V6h3V3h3v5h3v2h3v3z"/><path fill="#ffbd87" d="M9 13V9h2v4zM2 2h2v2H2z"/></svg>
+        <span>Defender<small>Rescue civilians on a distant planet.</small></span>
+      </a>
+      <a data-game="frogger" data-category="arcade" href="frogger/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#9dd969" d="M1 3h5v3h4V3h5v8h-2v2H3v-2H1z"/><path fill="#133a30" d="M3 4h2v2H3zm8 0h2v2h-2zM5 9h6v1H5z"/></svg>
+        <span>Frogger<small>Hop through traffic and ride the river.</small></span>
+      </a>
+      <a data-game="hamurabi" data-category="strategy" href="hamurabi/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#ffcb7e" d="M1 14v-3h2V8h2V5h2V2h3v3h2v3h2v3h2v3z"/><path fill="#b97752" d="M7 13V9h3v4zm-4-3h3v1H3zm8 0h3v1h-3z"/></svg>
+        <span>Hamurabi<small>Steward a kingdom for ten harvests.</small></span>
+      </a>
+      <a data-game="joust" data-category="arcade" href="joust/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#e8bdff" d="M1 2h4v2h3v2h3v2h2v5H6v-2H4V9H3V6H1z"/><path fill="#ffcb76" d="M11 6V3h3v2h2v2h-3v5h-2zM6 13h2v2H6z"/></svg>
+        <span>Joust<small>Flap above rival riders to win the duel.</small></span>
+      </a>
+      <a data-game="klondike-solitaire" data-category="puzzle" href="klondike-solitaire/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#a9dfca" d="M1 3h9v12H1z"/><path fill="#fff1d8" d="M5 1h10v12H5z"/><path fill="#e36c79" d="m10 3 3 4-3 4-3-4z"/></svg>
+        <span>Klondike Solitaire<small>Sort a draw-three deck by suit.</small></span>
+      </a>
+      <a data-game="minesweeper" data-category="puzzle" href="minesweeper/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#a7bdd4" d="M4 1h2v12h6v2H1v-2h3z"/><path fill="#ff8884" d="M6 1h6v2h3v6h-5V7H6z"/></svg>
+        <span>Minesweeper<small>Read the numbers and flag hidden mines.</small></span>
+      </a>
+      <a data-game="missile-command" data-category="arcade" href="missile-command/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#ff957f" d="M7 0h2v4h3v2h3v4h-3v2H9v4H7v-4H4v-2H1V6h3V4h3z"/><path fill="#ffe7a3" d="M6 5h4v6H6zM4 7h8v2H4z"/></svg>
+        <span>Missile Command<small>Protect six cities from incoming waves.</small></span>
+      </a>
+      <a data-game="nightline" data-category="puzzle" href="nightline/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#77dcdf" d="M2 2h12v12h-3v-2H5v2H2z"/><path fill="#1b405a" d="M4 4h8v4H4z"/><path fill="#ffedc0" d="M4 9h2v2H4zm6 0h2v2h-2z"/></svg>
+        <span>Nightline<small>Match riders to buses in 200 puzzles.</small></span>
+      </a>
+      <a data-game="pacman" data-category="arcade" href="pacman/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path stroke="#82aaff" stroke-width="2" fill="none" d="M1 15V1h14v14M5 11V5h6v6H9"/><path fill="#ffcf66" d="M3 13h2v2H3zm4 0h2v2H7zm4 0h2v2h-2z"/></svg>
+        <span>Pac-Man<small>Clear the maze and dodge the ghosts.</small></span>
+      </a>
+      <a data-game="retro-racer" data-category="arcade" href="retro-racer/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#ff8379" d="M1 7h2V5h1V3h8v2h1v2h2v6H1z"/><path fill="#233547" d="M5 4h6v3H5z"/><path fill="#fff2bc" d="M2 9h3v2H2zm9 0h3v2h-3z"/></svg>
+        <span>Retro Racer<small>Weave through traffic on the open road.</small></span>
+      </a>
+      <a data-game="river-raid" data-category="arcade" href="river-raid/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#88bfff" d="M3 0h8v4h4v7h-4v5H3v-4h3V7H3z"/><path fill="#b3de8c" d="M0 0h3v7H0zm11 11h5v5h-5z"/><path fill="#ffd886" d="M1 8h15v2H1z"/></svg>
+        <span>River Raid<small>Fly the river and refuel on the move.</small></span>
+      </a>
+      <a data-game="simon-says" data-category="puzzle" href="simon-says/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#71dba4" d="M1 1h6v6H1z"/><path fill="#ff879a" d="M9 1h6v6H9z"/><path fill="#ffcf73" d="M1 9h6v6H1z"/><path fill="#80c0ff" d="M9 9h6v6H9z"/></svg>
+        <span>Simon Says<small>Remember the lights and sounds.</small></span>
+      </a>
+      <a data-game="slalom" data-category="arcade" href="slalom/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#83b7e0" d="M0 14 6 2l4 7 2-3 4 8z"/><path fill="#e0f3ff" d="M3 8 6 2l4 7-4-2zM0 13h16v2H0z"/></svg>
+        <span>Slalom<small>Carve a path down the mountain.</small></span>
+      </a>
+      <a data-game="snake" data-category="arcade" href="snake/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#b4e577" d="M1 11h10V9H3V3h6V1h6v5H6v1h8v7H1z"/><path fill="#1f472f" d="M12 2h2v2h-2z"/></svg>
+        <span>Snake<small>Chase fruit and outgrow your best score.</small></span>
+      </a>
+      <a data-game="space-invaders" data-category="arcade" href="space-invaders/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#c3a6ff"/><path stroke="#ffd9ae" stroke-width="2" d="m0 12 16-8"/><path fill="#eef3ff" d="M1 1h2v2H1zm12 12h2v2h-2z"/></svg>
+        <span>Space Invaders<small>Hold the line against alien formations.</small></span>
+      </a>
+      <a data-game="tetris" data-category="puzzle" href="tetris/index.html">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#8ec5ff" d="M1 2h4v4H1zm0 5h4v4H1zm0 5h4v4H1zm5 0h4v4H6z"/><path fill="#efae77" d="M6 2h4v4H6zm5 0h4v4h-4zm0 5h4v4h-4z"/></svg>
+        <span>Tetris<small>Fit falling blocks into complete lines.</small></span>
+      </a>
+    </nav>
+    <p id="empty" hidden>No games match. <button type="button">Show all games</button></p>
+    <footer><span role="status" id="count">19 games</span><a href="project-virtues-deck.html">Project Virtues Slides</a></footer>
+  </main>
+  <script src="main.js?v=library"></script>
+</body>
 </html>

@@ -1,72 +1,40 @@
-const menuButtons = document.querySelectorAll(".menu button");
+const games = [...document.querySelectorAll('.menu a')];
+const categories = document.querySelectorAll('[data-filter]');
+const search = document.querySelector('input[type=search]');
+const random = document.getElementById('random');
+const empty = document.getElementById('empty');
+let category = 'all';
+let visible = games;
 
-const gameCopy = {
-  minesweeper: {
-    href: "minesweeper/index.html",
-  },
-  "missile-command": {
-    href: "missile-command/index.html",
-  },
-  pacman: {
-    href: "pacman/index.html",
-  },
-  conway: {
-    href: "game-of-life/index.html",
-  },
-  defender: {
-    href: "defender/index.html",
-  },
-  frogger: {
-    href: "frogger/index.html",
-  },
-  tetris: {
-    href: "tetris/index.html",
-  },
-  snake: {
-    href: "snake/index.html",
-  },
-  breakout: {
-    href: "breakout/index.html",
-  },
-  "space-invaders": {
-    href: "space-invaders/index.html",
-  },
-  "simon-says": {
-    href: "simon-says/index.html",
-  },
-  slalom: {
-    href: "slalom/index.html",
-  },
-  "klondike-solitaire": {
-    href: "klondike-solitaire/index.html",
-  },
-  hamurabi: {
-    href: "hamurabi/index.html",
-  },
-  joust: {
-    href: "joust/index.html",
-  },
-  "retro-racer": {
-    href: "retro-racer/index.html",
-  },
-  "river-raid": {
-    href: "river-raid/index.html",
-  },
-  asteroids: {
-    href: "asteroids/index.html",
-  },
-};
-
-
-menuButtons.forEach((button) => {
-  button.addEventListener("click", () => {
-    const explicitHref = button.dataset.href;
-    const { href: mappedHref } = gameCopy[button.dataset.game] || {};
-    const href = explicitHref || mappedHref;
-    if (href) {
-      window.location.href = href;
-      return;
-    }
-    window.alert("That game is still on the way!");
+function filter() {
+  const query = search.value.trim().toLowerCase();
+  for (const button of categories) {
+    button.setAttribute('aria-pressed', button.dataset.filter === category);
+  }
+  visible = games.filter(game => {
+    const matches = category === 'all' || game.dataset.category === category;
+    game.hidden = !matches || !game.textContent.toLowerCase().includes(query);
+    return !game.hidden;
   });
-});
+  random.disabled = !visible.length;
+  empty.hidden = visible.length > 0;
+  document.getElementById('count').textContent = `${visible.length} game${visible.length === 1 ? '' : 's'}`;
+}
+
+for (const button of categories) {
+  button.onclick = () => {
+    category = button.dataset.filter;
+    filter();
+  };
+}
+search.oninput = filter;
+empty.querySelector('button').onclick = () => {
+  search.value = '';
+  category = 'all';
+  filter();
+  search.focus();
+};
+random.onclick = () => visible[Math.floor(Math.random() * visible.length)].click();
+random.hidden = false;
+document.querySelector('.filters').hidden = false;
+filter();

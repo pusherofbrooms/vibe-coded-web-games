@@ -1,0 +1,156 @@
+/* Shared page chrome. Load after the game's layout and playfield styles. */
+:root {
+  color-scheme: dark;
+  --page: #0c121c;
+  --surface: #141f2d;
+  --line: #2a394a;
+  --ink: #f2f6fb;
+  --quiet: #adbed1;
+  --accent: #95e1ca;
+  --ui-font: system-ui, sans-serif;
+  background: var(--page);
+}
+body {
+  background: radial-gradient(ellipse at 35% 0, #17283a, transparent 70%), var(--page);
+  color: var(--ink);
+  font-family: var(--ui-font);
+}
+.window:has(.window__title) {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  padding: clamp(10px, 2vw, 24px);
+}
+.window .window__title {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 18px;
+  margin-bottom: 18px;
+}
+.window__title #back-button { grid-row: 1 / 3; }
+.window__title h1 {
+  margin: 0;
+  font: 750 clamp(21px, 3vw, 29px)/1.15 var(--ui-font);
+  letter-spacing: -.035em;
+  text-transform: none;
+  color: var(--ink);
+  text-shadow: none;
+}
+.window__title p { margin: 0; color: var(--quiet); font: 14px/1.45 var(--ui-font); }
+header h1, header h1 span { text-shadow: none; }
+main .screen, body dialog { background: var(--surface); border-color: var(--line); box-shadow: none; }
+#select .chapters button { border-left: 5px solid var(--line); }
+#select button.done { color: var(--accent); }
+.window :is(.board, .table, .panel), main .hud, main:not(.window) aside {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: none;
+  border-radius: 16px;
+  min-width: 0;
+}
+.window .status-bar, .window .playfield, .board .report {
+  background: #0c1521;
+  border-color: var(--line);
+  box-shadow: none;
+}
+.window .status-bar { font-family: var(--ui-font); font-variant-numeric: tabular-nums; }
+.window__title + .layout .playfield canvas { min-width: 0; height: auto; }
+.panel div.controls { grid-template-columns: repeat(auto-fit, minmax(min(108px, 100%), 1fr)); }
+/* Keep fixed-width card piles and tiny grid controls inside their frames. */
+.window .tableau { overflow-x: auto; }
+.board__grid .cell { padding-inline: 0; min-width: 0; }
+.panel .ammo-chip { background: var(--page); border-color: var(--line); }
+.panel .ammo-chip span, .panel .stats { color: var(--quiet); }
+.window .status-bar__panel { min-width: 0; color: var(--ink); }
+.window .status-label, .window .status-bar div:not(.status-bar__panel), .hud span {
+  color: var(--quiet);
+}
+.window #score, .window #status, .hud #score { color: var(--accent); }
+.window .panel { font: 14px/1.5 var(--ui-font); color: var(--quiet); }
+.panel :is(.controls, .stats, p, ul, .decisions label) { color: var(--quiet); }
+.panel .controls strong { color: var(--ink); }
+.panel .panel__section h2, aside h2 {
+  color: var(--quiet);
+  font: 700 12px/1.4 var(--ui-font);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+.panel p { margin: 6px 0 0; }
+.panel .actions:has(> :only-child) { grid-template-columns: 1fr; }
+.panel input { accent-color: var(--accent); }
+.panel input[type=number] { background: var(--page); border-color: #46586d; border-radius: 7px; }
+
+/* Scope buttons to the shell: game cells, Simon pads, cards, etc. are gameplay. */
+:is(header, .panel, .status-bar, .touch-controls, .modes, .pad, .toolbar, .ticket, .backup, dialog, .library) button,
+header a, #back-button, .actions #reset-game, .return-link, #select button, footer #next {
+  background: #213044;
+  border: 1px solid #3c5068;
+  border-radius: 10px;
+  box-shadow: inset 0 1px #ffffff09;
+  color: var(--ink);
+  font-family: var(--ui-font);
+  font-weight: 650;
+  text-shadow: none;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+}
+:is(header, .panel, .status-bar, .modes, .toolbar, .backup, .library) button,
+header a, #back-button, .return-link, #select #back, footer #next {
+  min-height: 42px;
+  font-size: 14px;
+  padding: 6px 13px;
+}
+#back-button, header a { margin: 0; white-space: nowrap; }
+.window__title + .layout .touch-controls button { min-height: 44px; font-size: 15px; }
+:is(.status-bar, .panel) :is(#reset-game.reset, #start-game, #end-year, #toggle-run, #start-button, #new-game),
+.panel .actions #reset-game:not(:only-child), .ticket #play, #select button.primary, footer #next,
+dialog button, .library #random {
+  background: var(--accent);
+  border-color: transparent;
+  color: #0b2b27;
+}
+:is(.views, .tabs, .toolbar, .panel, .library) button[aria-pressed=true] {
+  color: #b6f6e3;
+  border-color: #529885;
+  background: #1a403e;
+}
+:is(header, aside, .status-bar, .touch-controls, .toolbar, .ticket, .backup, dialog, .library) :is(button, a):not(:disabled):hover {
+  border-color: var(--accent);
+  filter: brightness(1.12);
+  box-shadow: none;
+}
+:is(header, aside, .status-bar, .touch-controls, .toolbar, .ticket, .backup, dialog, .library) :is(button, a):focus-visible,
+#back-button:focus-visible, .library input:focus-visible {
+  outline: 3px solid #ffdc99;
+  outline-offset: 3px;
+  box-shadow: none;
+}
+:is(header, aside, .status-bar, .touch-controls, .library) button:disabled { opacity: .54; cursor: default; }
+:is(.window, main) .touch-controls button:is(:active, .is-active) { background: #31665d; color: white; }
+
+@media (max-width: 900px) {
+  .window__title + .layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}
+@media (max-width: 640px) {
+  .window .window__title { gap: 4px 12px; margin-bottom: 12px; }
+  .window__title p { grid-column: 1 / -1; font-size: 13px; }
+  .window__title #back-button { grid-row: 1; }
+  .window__title + .layout :is(.board, .table) { padding: 8px; }
+  .window__title + .layout .playfield { padding: 0; }
+  .window__title + .layout .playfield canvas { max-width: 100%; }
+  .window__title + .layout .status-bar { flex-wrap: wrap; gap: 7px; padding: 6px; margin-bottom: 8px; }
+  .window .status-label { font-size: 10px; letter-spacing: .04em; }
+  .window__title + .layout .touch-controls button { min-width: 0; padding: 6px; font-size: 14px; }
+  .touch-controls__row { justify-content: center; flex-wrap: wrap; width: min(100%, 400px); gap: 6px; }
+  .touch-controls__row button { flex: 1 1 auto; max-width: 140px; }
+  :is(header, .status-bar, .modes, .toolbar, .panel) button, header a, #back-button { padding: 5px 8px; font-size: 13px; }
+  .panel .touch-controls button { font-size: 22px; }
+  .backup button { padding-inline: 5px; font-size: 13px; }
+  .panel div.controls button { padding-inline: 4px; }
+  main:not(.window) aside { background: none; }
+}
+@media (orientation: landscape) and (max-height: 680px) {
+  header button, header a, #back-button { padding: 4px 6px; font-size: 12px; }
+}

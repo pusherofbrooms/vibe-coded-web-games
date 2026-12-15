@@ -4,21 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Games & Puzzles | 2-Slide Deck</title>
+    <link rel="stylesheet" href="shell.css" />
     <style>
-      :root {
-        color-scheme: dark;
-        --arcade-bg-1: #20296b;
-        --arcade-bg-2: #0b1028;
-        --arcade-bg-3: #03040b;
-        --arcade-panel-top: #151b3f;
-        --arcade-panel-bottom: #070a18;
-        --arcade-cyan: #2efcff;
-        --arcade-pink: #ff2bd6;
-        --arcade-purple: #6d3cff;
-        --arcade-yellow: #ffe66d;
-        --arcade-text: #f4f7ff;
-        --arcade-muted: #9feaff;
-      }
 
       * {
         box-sizing: border-box;
@@ -26,9 +13,7 @@
 
       body {
         margin: 0;
-        font-family: "Trebuchet MS", "Segoe UI", sans-serif;
-        color: var(--arcade-text);
-        background: radial-gradient(circle at 25% 15%, var(--arcade-bg-1) 0%, var(--arcade-bg-2) 48%, var(--arcade-bg-3) 100%);
+        line-height: 1.45;
       }
 
       .deck {
@@ -39,11 +24,10 @@
       }
 
       .slide {
-        width: min(960px, 95vw);
+        width: min(960px, 100%);
         min-height: min(620px, 88vh);
-        background: linear-gradient(180deg, var(--arcade-panel-top), var(--arcade-panel-bottom));
-        border: 1px solid var(--arcade-cyan);
-        box-shadow: 0 0 30px rgba(46, 252, 255, 0.24), 0 18px 44px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        background: var(--surface);
+        border: 1px solid var(--line);
         border-radius: 12px;
         padding: 30px;
         display: none;
@@ -56,22 +40,17 @@
       }
 
       .titlebar {
-        background: linear-gradient(90deg, rgba(255, 43, 214, 0.92), rgba(109, 60, 255, 0.92));
-        color: #fff;
-        padding: 10px 14px;
-        border: 1px solid rgba(46, 252, 255, 0.65);
-        border-radius: 8px;
+        color: var(--quiet);
+        font-size: 13px;
         font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        box-shadow: 0 0 16px rgba(255, 43, 214, 0.28);
       }
 
       h1,
       h2 {
         margin: 0;
         line-height: 1.2;
-        text-shadow: 0 0 10px rgba(46, 252, 255, 0.55);
       }
 
       h1 {
@@ -86,7 +65,7 @@
         margin: 0;
         font-size: clamp(1rem, 1.8vw, 1.2rem);
         max-width: 70ch;
-        color: var(--arcade-muted);
+        color: var(--quiet);
       }
 
       ul {
@@ -97,13 +76,8 @@
         font-size: clamp(1rem, 1.8vw, 1.18rem);
       }
 
-      li::marker {
-        color: var(--arcade-pink);
-      }
-
-      strong {
-        color: var(--arcade-yellow);
-        text-shadow: 0 0 8px rgba(255, 230, 109, 0.35);
+      li::marker, strong {
+        color: var(--accent);
       }
 
       .footer {
@@ -113,32 +87,19 @@
         align-items: center;
         gap: 12px;
         font-size: 0.92rem;
-        color: var(--arcade-muted);
-      }
-
-      .hint {
-        padding: 6px 10px;
-        border: 1px solid rgba(46, 252, 255, 0.45);
-        background: linear-gradient(180deg, #1c2556 0%, #111733 100%);
-        border-radius: 6px;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        color: var(--quiet);
       }
 
       .return-link {
         margin-left: auto;
-        padding: 6px 10px;
-        border: 1px solid var(--arcade-cyan);
-        background: linear-gradient(180deg, var(--arcade-pink) 0%, var(--arcade-purple) 100%);
-        border-radius: 6px;
+        display: grid;
+        place-items: center;
         text-decoration: none;
-        color: var(--arcade-text);
-        font-weight: 600;
-        box-shadow: 0 0 12px rgba(255, 43, 214, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
       }
 
       .return-link:hover,
       .return-link:focus-visible {
-        box-shadow: 0 0 0 2px rgba(255, 230, 109, 0.32), 0 0 18px rgba(46, 252, 255, 0.35);
+        outline: 2px solid var(--accent);
       }
 
       @media (max-width: 700px) {
@@ -164,7 +125,7 @@
         <ul>
           <li><strong>19 playable titles</strong> spanning arcade action, strategy, memory games, and touch puzzles like Nightline’s 200-level campaign with portable saves.</li>
           <li><strong>Zero-build architecture</strong> (plain HTML/CSS/JS), so local run and static hosting are frictionless.</li>
-          <li><strong>Consistent navigation model</strong> keeps players oriented: launch from menu, return cleanly.</li>
+          <li><strong>Searchable library</strong> with category filters, a random pick, and a Menu button in every game.</li>
         </ul>
         <div class="footer">
           <span>Slide 1 of 2</span>
@@ -179,7 +140,7 @@
         <ul>
           <li><strong>Modular game folders</strong> isolate logic per title while sharing shell conventions.</li>
           <li><strong>Responsive and accessible intent</strong> with explicit UI states and keyboard-friendly controls.</li>
-          <li><strong>Neon arcade styling</strong> ties the games together. Snake pairs swipe controls with three modes, timed gold fruit, and local records.</li>
+          <li><strong>Shared controls and muted panels</strong> keep the focus on each game. Snake pairs swipe controls with three modes, timed gold fruit, and local records.</li>
           <li><strong>Deployment simplicity</strong> makes GitHub Pages/Netlify/Vercel/Cloudflare Pages all viable with no build pipeline.</li>
           <li><strong>Switchable views</strong> let Frogger players move between keyboard-aligned 3D, diagonal isometric, and classic flat views without restarting. Both run on static hosting.</li>
           <li><strong>Testable game rules</strong> keep Slalom’s course generation, carving physics, and gate scoring separate from its canvas rendering.</li>
