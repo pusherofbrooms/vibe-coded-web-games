@@ -1,509 +1,171 @@
-const playfieldCanvas = document.getElementById("playfield");
-const nextCanvas = document.getElementById("next");
-const scoreElement = document.getElementById("score");
-const linesElement = document.getElementById("lines");
-const levelElement = document.getElementById("level");
-const statusElement = document.getElementById("status");
-const resetButton = document.getElementById("reset-game");
-const pauseButton = document.getElementById("toggle-pause");
-const backButton = document.getElementById("back-button");
-const touchButtons = document.querySelectorAll(".touch-controls button");
-
-const playfieldContext = playfieldCanvas.getContext("2d");
-const nextContext = nextCanvas.getContext("2d");
-
-const columns = 10;
-const rows = 20;
-const cellSize = playfieldCanvas.width / columns;
-const nextCellSize = nextCanvas.width / 4;
-
-const tetrominoes = {
-  I: {
-    color: "#4fc3f7",
-    shape: [[1, 1, 1, 1]],
-  },
-  J: {
-    color: "#5c6bc0",
-    shape: [
-      [1, 0, 0],
-      [1, 1, 1],
-    ],
-  },
-  L: {
-    color: "#ffb74d",
-    shape: [
-      [0, 0, 1],
-      [1, 1, 1],
-    ],
-  },
-  O: {
-    color: "#fff176",
-    shape: [
-      [1, 1],
-      [1, 1],
-    ],
-  },
-  S: {
-    color: "#81c784",
-    shape: [
-      [0, 1, 1],
-      [1, 1, 0],
-    ],
-  },
-  T: {
-    color: "#ba68c8",
-    shape: [
-      [0, 1, 0],
-      [1, 1, 1],
-    ],
-  },
-  Z: {
-    color: "#e57373",
-    shape: [
-      [1, 1, 0],
-      [0, 1, 1],
-    ],
-  },
-};
-
-const scoreTable = [0, 100, 300, 500, 800];
-
-let board = [];
-let currentPiece = null;
-let nextPieceType = null;
-let bag = [];
-let score = 0;
-let lines = 0;
-let level = 1;
-let dropInterval = 800;
-let dropCounter = 0;
-let lockCounter = 0;
-let lastTime = 0;
-let gameActive = false;
-let paused = false;
-
-const lockDelay = 500;
-
-function createMatrix(height, width, value = null) {
-  return Array.from({ length: height }, () => Array(width).fill(value));
-}
-
-function resetBoard() {
-  board = createMatrix(rows, columns, null);
-}
-
-function shuffleBag(types) {
-  const bagItems = [...types];
-  for (let index = bagItems.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
-    [bagItems[index], bagItems[swapIndex]] = [bagItems[swapIndex], bagItems[index]];
-  }
-  return bagItems;
-}
-
-function drawFromBag() {
-  if (bag.length === 0) {
-    bag = shuffleBag(Object.keys(tetrominoes));
-  }
-  return bag.pop();
-}
-
-function cloneShape(shape) {
-  return shape.map((row) => [...row]);
-}
-
-function createPiece(type) {
-  const { shape, color } = tetrominoes[type];
-  const clonedShape = cloneShape(shape);
-  return {
-    type,
-    shape: clonedShape,
-    color,
-    row: 0,
-    column: Math.floor((columns - clonedShape[0].length) / 2),
+(() => {
+  const el = id => document.getElementById(id);
+  const draw = createRenderer(el('playfield'),el('hold'),el('next'));
+  const modes = document.querySelectorAll('[data-mode]');
+  const descriptions = {
+    classic:'Clear lines to level up', sprint:'Clear 40 lines as fast as you can', rush:'Score as much as you can in 90 seconds'
   };
-}
+  const records = {};
+  const held = new Map();
+  let game, state, last, audio, sound = false, previousEffect, bonusUntil;
+  const format = ms => `${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}.${Math.floor(ms/100)%10}`;
+  let assist = false;
+  try { assist = localStorage.getItem('arcade.tetris.assist') === 'true'; } catch {}
+  // Existing records were earned with all assists enabled.
+  const recordKey = mode => `arcade.tetris.best.${mode}${assist ? '' : '.solo'}`;
+  el('assist').onclick = () => {
+    assist = !assist;
+    try { localStorage.setItem('arcade.tetris.assist',assist); } catch {}
+    reset(game.mode);
+  };
 
-function spawnPiece() {
-  if (!nextPieceType) {
-    nextPieceType = drawFromBag();
+  function tone(hz, delay = 0) {
+    if (!sound || !audio) return;
+    const osc = audio.createOscillator(), gain = audio.createGain();
+    const start = audio.currentTime + delay;
+    osc.frequency.value = hz;
+    gain.gain.setValueAtTime(.06,start);
+    gain.gain.exponentialRampToValueAtTime(.001,start+.13);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(start);
+    osc.stop(start+.14);
   }
-  currentPiece = createPiece(nextPieceType);
-  nextPieceType = drawFromBag();
-  if (hasCollision(currentPiece, 0, 0, currentPiece.shape)) {
-    endGame();
-  }
-}
+  el('sound').onclick = () => {
+    if (!audio && window.AudioContext) audio = new AudioContext();
+    sound = !sound && !!audio;
+    if (sound) audio.resume();
+    el('sound').textContent = sound ? 'Sound on' : 'Sound off';
+    el('sound').setAttribute('aria-pressed',sound);
+    tone(660);
+  };
 
-function rotateClockwise(matrix) {
-  return matrix[0].map((_, index) => matrix.map((row) => row[index]).reverse());
-}
-
-function hasCollision(piece, rowOffset, columnOffset, shape) {
-  return shape.some((row, rowIndex) =>
-    row.some((value, columnIndex) => {
-      if (!value) {
-        return false;
+  function update() {
+    const {mode,effect,score,lines,level,elapsed} = game;
+    const sprint = mode === 'sprint';
+    const key = recordKey(mode);
+    if (effect && previousEffect !== effect) {
+      previousEffect = effect;
+      tone(effect.points ? 523 : 160);
+      if (effect.points) {
+        tone(784,.08);
+        if (effect.levelUp) tone(1046,.16);
+        el('bonus').textContent = [effect.levelUp && `Level ${level}`, game.combo > 1 && `${game.combo}× combo`, `+${effect.points}`].filter(Boolean).join('\n');
+        bonusUntil = elapsed + 750;
       }
-      const nextRow = piece.row + rowIndex + rowOffset;
-      const nextColumn = piece.column + columnIndex + columnOffset;
-      if (nextColumn < 0 || nextColumn >= columns || nextRow >= rows) {
-        return true;
-      }
-      if (nextRow < 0) {
-        return false;
-      }
-      return board[nextRow][nextColumn];
-    })
-  );
-}
-
-function movePiece(rowOffset, columnOffset) {
-  if (!currentPiece) {
-    return false;
-  }
-  if (hasCollision(currentPiece, rowOffset, columnOffset, currentPiece.shape)) {
-    return false;
-  }
-  currentPiece.row += rowOffset;
-  currentPiece.column += columnOffset;
-  lockCounter = 0;
-  return true;
-}
-
-function rotatePiece() {
-  if (!currentPiece) {
-    return;
-  }
-  const rotated = rotateClockwise(currentPiece.shape);
-  const kicks = [0, -1, 1, -2, 2];
-  const validKick = kicks.find((offset) => !hasCollision(currentPiece, 0, offset, rotated));
-  if (validKick === undefined) {
-    return;
-  }
-  currentPiece.column += validKick;
-  currentPiece.shape = rotated;
-  lockCounter = 0;
-}
-
-function lockPiece() {
-  currentPiece.shape.forEach((row, rowIndex) => {
-    row.forEach((value, columnIndex) => {
-      if (!value) {
-        return;
-      }
-      const boardRow = currentPiece.row + rowIndex;
-      const boardColumn = currentPiece.column + columnIndex;
-      if (boardRow >= 0) {
-        board[boardRow][boardColumn] = currentPiece.color;
-      }
-    });
-  });
-}
-
-function clearLines() {
-  let cleared = 0;
-  for (let row = rows - 1; row >= 0; row -= 1) {
-    if (board[row].every((cell) => cell)) {
-      board.splice(row, 1);
-      board.unshift(Array(columns).fill(null));
-      cleared += 1;
-      row += 1;
     }
-  }
-  if (cleared > 0) {
-    lines += cleared;
-    score += scoreTable[cleared] * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(120, 800 - (level - 1) * 60);
-    updateScoreboard();
-  }
-}
-
-function dropPiece(forceLock = false) {
-  if (movePiece(1, 0)) {
-    return;
-  }
-
-  if (forceLock) {
-    lockPiece();
-    clearLines();
-    spawnPiece();
-    lockCounter = 0;
-    return;
-  }
-
-  lockCounter += dropInterval;
-  if (lockCounter >= lockDelay) {
-    lockPiece();
-    clearLines();
-    spawnPiece();
-    lockCounter = 0;
-  }
-}
-
-function hardDrop() {
-  if (!currentPiece) {
-    return;
-  }
-  let moved = 0;
-  while (movePiece(1, 0)) {
-    moved += 1;
-  }
-  if (moved > 0) {
-    score += moved * 2;
-    updateScoreboard();
-  }
-  dropPiece(true);
-}
-
-function drawCell(context, row, column, color, size) {
-  const x = column * size;
-  const y = row * size;
-  context.fillStyle = color;
-  context.fillRect(x, y, size, size);
-  context.strokeStyle = "rgba(0, 0, 0, 0.3)";
-  context.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
-}
-
-function drawBoard() {
-  playfieldContext.clearRect(0, 0, playfieldCanvas.width, playfieldCanvas.height);
-  board.forEach((row, rowIndex) => {
-    row.forEach((cell, columnIndex) => {
-      if (cell) {
-        drawCell(playfieldContext, rowIndex, columnIndex, cell, cellSize);
+    if (game.result && state !== 'over') {
+      state = 'over';
+      held.clear();
+      const best = records[key];
+      const improved = sprint ? lines >= 40 && (!best || elapsed < best) : score > best;
+      if (improved) {
+        records[key] = sprint ? elapsed : score;
+        try { localStorage.setItem(key,records[key]); } catch {}
       }
-    });
-  });
-
-  if (!currentPiece) {
-    return;
-  }
-  currentPiece.shape.forEach((row, rowIndex) => {
-    row.forEach((value, columnIndex) => {
-      if (!value) {
-        return;
-      }
-      const drawRow = currentPiece.row + rowIndex;
-      const drawColumn = currentPiece.column + columnIndex;
-      if (drawRow >= 0) {
-        drawCell(playfieldContext, drawRow, drawColumn, currentPiece.color, cellSize);
-      }
-    });
-  });
-}
-
-function drawNext() {
-  nextContext.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
-  if (!nextPieceType) {
-    return;
-  }
-  const preview = createPiece(nextPieceType);
-  const offsetRow = Math.floor((4 - preview.shape.length) / 2);
-  const offsetColumn = Math.floor((4 - preview.shape[0].length) / 2);
-  preview.shape.forEach((row, rowIndex) => {
-    row.forEach((value, columnIndex) => {
-      if (!value) {
-        return;
-      }
-      drawCell(
-        nextContext,
-        rowIndex + offsetRow,
-        columnIndex + offsetColumn,
-        preview.color,
-        nextCellSize
-      );
-    });
-  });
-}
-
-function updateScoreboard() {
-  scoreElement.textContent = score;
-  linesElement.textContent = lines;
-  levelElement.textContent = level;
-}
-
-function updateStatus(message) {
-  statusElement.textContent = message;
-}
-
-function updatePauseButton() {
-  pauseButton.textContent = paused ? "Resume" : "Pause";
-}
-
-function startGame() {
-  resetBoard();
-  bag = [];
-  nextPieceType = null;
-  score = 0;
-  lines = 0;
-  level = 1;
-  dropInterval = 800;
-  dropCounter = 0;
-  lockCounter = 0;
-  lastTime = 0;
-  gameActive = true;
-  paused = false;
-  resetButton.textContent = "Reset";
-  updatePauseButton();
-  updateScoreboard();
-  updateStatus("Good luck!");
-  spawnPiece();
-}
-
-function endGame() {
-  gameActive = false;
-  paused = false;
-  resetButton.textContent = "Reset";
-  updatePauseButton();
-  updateStatus("Game over. Press Reset, Enter, or Space to try again.");
-}
-
-function togglePause() {
-  if (!gameActive) {
-    return;
-  }
-  paused = !paused;
-  updatePauseButton();
-  updateStatus(paused ? "Paused." : "Good luck!");
-}
-
-function performAction(action) {
-  if (!gameActive || paused) {
-    return;
-  }
-
-  switch (action) {
-    case "left":
-      movePiece(0, -1);
-      break;
-    case "right":
-      movePiece(0, 1);
-      break;
-    case "down":
-      dropPiece();
-      dropCounter = 0;
-      break;
-    case "rotate":
-      rotatePiece();
-      break;
-    case "drop":
-      hardDrop();
-      dropCounter = 0;
-      break;
-    default:
-      break;
-  }
-}
-
-function handleInput(event) {
-  const { code } = event;
-  const movementKeys = [
-    "ArrowLeft",
-    "ArrowRight",
-    "ArrowDown",
-    "ArrowUp",
-    "Space",
-    "KeyA",
-    "KeyD",
-    "KeyS",
-    "KeyW",
-  ];
-
-  if (movementKeys.includes(code)) {
-    event.preventDefault();
-  }
-
-  if (code === "KeyP") {
-    togglePause();
-    return;
-  }
-
-  if (!gameActive) {
-    if (code === "Enter" || code === "Space") {
-      startGame();
+      el('cover').textContent = game.result + (improved ? '\nNew best!' : '');
     }
-    return;
+    el('score').textContent = score;
+    el('best').textContent = records[key] ? (sprint ? format(records[key]) : records[key]) : '—';
+    el('level').textContent = level;
+    el('lines').textContent = sprint ? `${lines}/40` : lines;
+    el('clock').hidden = mode === 'classic';
+    el('time').textContent = format(sprint ? elapsed : 90000-elapsed);
+    el('reset-game').textContent = state === 'ready' ? 'Start' : 'Restart';
+    el('pause').disabled = state === 'ready' || state === 'over';
+    el('pause').textContent = state === 'paused' ? 'Resume' : 'Pause';
+    el('assist').disabled = state === 'playing';
+    for (const button of modes) button.disabled = state === 'playing';
+    if (state !== 'playing' || elapsed >= bonusUntil) el('bonus').textContent = '';
+    draw(game);
   }
 
-  if (!gameActive || paused) {
-    return;
+  function reset(mode, play = false) {
+    held.clear();
+    if (!play || state !== 'ready') game = new FallingBlocks(mode,assist);
+    const key = recordKey(mode);
+    try { records[key] ??= Number(localStorage.getItem(key)) || 0; } catch {}
+    el('assist').textContent = assist ? 'Assist on' : 'Assist off';
+    el('assist').setAttribute('aria-pressed',assist);
+    el('hold').parentElement.hidden = !assist;
+    document.querySelector('[data-action="hold"]').hidden = !assist;
+    el('next').height = assist ? 300 : 100;
+    state = play ? 'playing' : 'ready';
+    last = performance.now();
+    for (const button of modes) button.setAttribute('aria-pressed',button.dataset.mode === mode);
+    el('cover').textContent = play ? '' : descriptions[mode] + '\nPress Start or Space';
+    update();
   }
-
-  switch (code) {
-    case "ArrowLeft":
-    case "KeyA":
-      performAction("left");
-      break;
-    case "ArrowRight":
-    case "KeyD":
-      performAction("right");
-      break;
-    case "ArrowDown":
-    case "KeyS":
-      performAction("down");
-      break;
-    case "ArrowUp":
-    case "KeyW":
-      performAction("rotate");
-      break;
-    case "Space":
-      performAction("drop");
-      break;
-    default:
-      break;
+  function start() { reset(game.mode,true); }
+  function pause() {
+    if (!['playing','paused'].includes(state)) return;
+    held.clear();
+    state = state === 'playing' ? 'paused' : 'playing';
+    last = performance.now();
+    el('cover').textContent = state === 'paused' ? 'Paused\nChanging mode or Assist ends this run.' : '';
+    update();
   }
-}
+  for (const button of modes) button.onclick = () => {
+    if (button.dataset.mode !== game.mode) reset(button.dataset.mode);
+  };
+  el('reset-game').onclick = start;
+  el('pause').onclick = pause;
+  window.addEventListener('blur',() => { if (state === 'playing') pause(); });
+  document.addEventListener('visibilitychange',() => { if (document.hidden && state === 'playing') pause(); });
 
-function update(time = 0) {
-  const delta = time - lastTime;
-  lastTime = time;
-  if (gameActive && !paused) {
-    dropCounter += delta;
-    if (dropCounter >= dropInterval) {
-      dropPiece();
-      dropCounter = 0;
-    } else if (currentPiece && hasCollision(currentPiece, 1, 0, currentPiece.shape)) {
-      lockCounter += delta;
-      if (lockCounter >= lockDelay) {
-        lockPiece();
-        clearLines();
-        spawnPiece();
-        lockCounter = 0;
-      }
-    } else {
-      lockCounter = 0;
+  function press(id,action) {
+    if (state !== 'playing') return;
+    if (['left','right','down'].includes(action)) {
+      held.set(id,{action,next:performance.now() + (action === 'down' ? 45 : 155)});
     }
+    if (game.act(action) && ['cw','ccw','hold'].includes(action)) tone(360);
+    update();
   }
-  drawBoard();
-  drawNext();
-  window.requestAnimationFrame(update);
-}
-
-resetButton.addEventListener("click", startGame);
-pauseButton.addEventListener("click", togglePause);
-window.addEventListener("keydown", handleInput);
-touchButtons.forEach((button) => {
-  const action = button.dataset.action;
-  if (!action) {
-    return;
-  }
-  button.addEventListener("click", (event) => {
-    event.preventDefault();
-    if (!gameActive) {
-      startGame();
-    }
-    performAction(action);
+  const keys = {ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'down',KeyS:'down',
+    ArrowUp:'cw',KeyW:'cw',KeyX:'cw',KeyZ:'ccw',KeyC:'hold',Space:'drop'};
+  window.addEventListener('keydown',e => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (['Enter','Space'].includes(e.code) && e.target.matches('button,a,summary')) return;
+    if (!keys[e.code] && !['Enter','KeyP'].includes(e.code)) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (e.code === 'KeyP') pause();
+    else if (['ready','over'].includes(state) && ['Enter','Space'].includes(e.code)) start();
+    else if (keys[e.code]) press(e.code,keys[e.code]);
   });
-});
-backButton.addEventListener("click", () => {
-  window.location.href = "../index.html";
-});
+  window.addEventListener('keyup',e => held.delete(e.code));
+  document.addEventListener('click',e => {
+    if (e.target.matches('button') && (e.detail || state === 'playing')) e.target.blur();
+  });
+  for (const button of document.querySelectorAll('[data-action]')) {
+    button.onpointerdown = e => {
+      e.preventDefault();
+      button.setPointerCapture(e.pointerId);
+      press(e.pointerId,button.dataset.action);
+    };
+    button.onpointerup = button.onpointercancel = button.onlostpointercapture = e => held.delete(e.pointerId);
+    button.onclick = e => { if (!e.detail) press(null,button.dataset.action); held.delete(null); };
+  }
 
-resetBoard();
-currentPiece = null;
-nextPieceType = null;
-updateScoreboard();
-updateStatus("Press Start, Enter, or Space to play.");
-updatePauseButton();
-window.requestAnimationFrame(update);
+  function frame(now) {
+    if (state === 'playing' && now > last) {
+      const piece = game.piece, row = piece.row, effect = game.effect;
+      const animating = effect && game.elapsed-effect.time < 300;
+      const tenth = Math.floor(game.elapsed/100);
+      game.tick(now-last);
+      last = now;
+      let changed = false;
+      for (const input of held.values()) {
+        if (now >= input.next) {
+          input.next = now + (input.action === 'down' ? 35 : 55);
+          game.act(input.action);
+          changed = true;
+        }
+      }
+      if (changed || animating || game.result || game.piece !== piece || row !== piece.row ||
+          tenth !== Math.floor(game.elapsed/100)) update();
+    }
+    requestAnimationFrame(frame);
+  }
+  reset('classic');
+  requestAnimationFrame(frame);
+})();

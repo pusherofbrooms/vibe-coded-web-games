@@ -44,7 +44,7 @@
 - Nightline: Match looping riders to buses across 200 puzzles in ten chapters, with variable bays, mixed fleets, barriers, mystery routes, tunnels, and local progress backups.
 - Retro Racer: Chase an endless pseudo-3D highway run inspired by arcade road racers, weaving through traffic, managing speed, and surviving three crashes.
 - River Raid: Atari 2600-inspired pixel flight with throttle control, stepped riverbanks and islands, fly-over refueling, destructible targets, and bridge restart checkpoints.
-- Tetris: Classic falling tetrominoes with next preview, line clears, score, and keyboard controls.
+- Tetris: Classic, 40-line Sprint and 90-second Rush with hold, ghost landing, combo scoring, touch controls and per-mode records. Run `node --test tetris/engine.test.mjs` for rule checks.
 - Snake: Steer with keys, swipes, or the direction pad through Classic, Wraparound, and Challenge runs with per-mode records, growing walls, and timed gold fruit. Run `nix develop -c node --test snake/engine.test.mjs` for rule checks.
 - Breakout: Clear six Arcade stages with combos, armored bricks and falling power-ups, or play endless Classic walls. Supports keyboard, drag, touch buttons and per-mode records. Run `nix develop -c node --test breakout/engine.test.mjs` for rule checks.
 - Space Invaders: Defend the base by clearing alien formations with shields, waves, and scoring.
