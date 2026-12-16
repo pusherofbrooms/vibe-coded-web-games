@@ -3,6 +3,7 @@ body {margin:0; min-height:100svh}
 main {--width:clamp(185px,calc(50svh - 137px),360px); width:min(96%,calc(var(--width) + 194px)); margin:auto; padding:10px 0}
 header,.toolbar,.actions,.previews {display:flex;align-items:center;gap:6px}
 header {justify-content:space-between}
+#back-button {display:inline-flex;align-items:center;text-decoration:none}
 h1 {margin:0;font-size:24px;letter-spacing:.04em}
 .toolbar {margin:8px 0}
 main .toolbar button {flex:1;padding:5px 2px;white-space:nowrap}
