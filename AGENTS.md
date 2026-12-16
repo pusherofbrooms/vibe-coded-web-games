@@ -47,7 +47,7 @@
 - Tetris: Classic, 40-line Sprint and 90-second Rush with hold, ghost landing, combo scoring, touch controls and per-mode records. Run `node --test tetris/engine.test.mjs` for rule checks.
 - Snake: Steer with keys, swipes, or the direction pad through Classic, Wraparound, and Challenge runs with per-mode records, growing walls, and timed gold fruit. Run `nix develop -c node --test snake/engine.test.mjs` for rule checks.
 - Breakout: Clear six Arcade stages with combos, armored bricks and falling power-ups, or play endless Classic walls. Supports keyboard, drag, touch buttons and per-mode records. Run `nix develop -c node --test breakout/engine.test.mjs` for rule checks.
-- Space Invaders: Defend the base by clearing alien formations with shields, waves, and scoring.
+- Space Invaders: Defend the polar base in Patrol or spend reactor charge on Boost and Pulse against Aurora’s carrier waves. Run `node --test space-invaders/aurora.test.mjs` for reactor and wave checks.
 - Simon Says: Repeat the growing color-and-tone sequence using pads or keyboard cues.
 - Slalom: Carve a downhill line through progressively tighter gate combinations, managing steering momentum and trying to avoid five consecutive gate misses.
 - Klondike Solitaire: Classic draw-three Klondike with drag, double-click to foundations, and undo support.

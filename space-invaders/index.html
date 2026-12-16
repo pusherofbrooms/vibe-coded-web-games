@@ -1,76 +1,52 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Space Invaders</title>
-    <link rel="stylesheet" href="space-invaders.css" />
-    <link rel="stylesheet" href="../shell.css" />
-  </head>
-  <body>
-    <main class="window">
-      <header class="window__title">
-        <button id="back-button" type="button" aria-label="Back to Menu">‹ Menu</button>
-        <h1>Space Invaders</h1>
-        <p>Defend the base by clearing alien waves before they land.</p>
-      </header>
-
-      <section class="layout">
-        <div class="board">
-          <div class="status-bar">
-            <div class="status-bar__panel">
-              <span class="status-label">Score</span>
-              <span id="score">0</span>
-            </div>
-            <div class="status-bar__panel">
-              <span class="status-label">Lives</span>
-              <span id="lives">3</span>
-            </div>
-            <div class="status-bar__panel">
-              <span class="status-label">Wave</span>
-              <span id="wave">1</span>
-            </div>
-            <button class="reset" id="reset-game" type="button">Start</button>
-          </div>
-
-          <div class="playfield" aria-label="Space Invaders playfield">
-            <canvas id="playfield" width="640" height="480"></canvas>
-          </div>
-
-          <div class="touch-controls" aria-label="On-screen controls">
-            <div class="touch-controls__row">
-              <button type="button" data-action="left">Left</button>
-              <button type="button" data-action="fire">Fire</button>
-              <button type="button" data-action="right">Right</button>
-            </div>
-          </div>
-        </div>
-
-        <aside class="panel">
-          <section class="panel__section">
-            <h2>Controls</h2>
-            <ul class="controls">
-              <li><strong>Move:</strong> Arrow Keys or A/D</li>
-              <li><strong>Fire:</strong> Space</li>
-              <li><strong>Pause:</strong> P</li>
-            </ul>
-          </section>
-
-          <section class="panel__section">
-            <h2>Actions</h2>
-            <div class="actions">
-              <button type="button" id="toggle-pause">Pause</button>
-            </div>
-          </section>
-
-          <section class="panel__section">
-            <h2>Status</h2>
-            <p id="status">Press Start to begin.</p>
-          </section>
-        </aside>
-      </section>
-    </main>
-
-    <script src="space-invaders.js"></script>
-  </body>
-</html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Space Invaders</title>
+  <link rel="stylesheet" href="space-invaders.css">
+  <link rel="stylesheet" href="../shell.css">
+</head>
+<body>
+<main class="window">
+  <header><button id="back-button">‹ Menu</button><h1>Space Invaders</h1><button id="sound" aria-pressed="false">Sound off</button></header>
+  <div class="arena">
+    <div class="board">
+      <div class="status-bar">
+        <div class="status-bar__panel">Score<b id="score"></b></div>
+        <div class="status-bar__panel">Best<b id="best"></b></div>
+        <div class="status-bar__panel">Wave<b id="wave"></b></div>
+        <div class="status-bar__panel">Lives<b id="lives"></b></div>
+        <button class="reset" id="reset-game">Start</button><button id="toggle-pause">Pause</button>
+      </div>
+      <canvas width="640" height="480" id="playfield" aria-label="Alien fleet over the polar base"></canvas>
+      <div class="touch-controls">
+        <button data-action="left" aria-label="Move left">◀</button>
+        <button data-action="fire">Fire</button>
+        <button data-action="right" aria-label="Move right">▶</button>
+      </div>
+      <div id="powers" class="touch-controls">
+        <button data-action="boost">Boost · B</button><meter min="0" max="8" value="0" aria-label="Reactor charge"></meter><button data-action="pulse">Pulse · E</button>
+      </div>
+    </div>
+    <aside class="panel">
+      <div class="toolbar"><button id="aurora" aria-pressed="true">Aurora</button><button id="patrol" aria-pressed="false">Patrol</button></div>
+      <p id="status" role="status"></p>
+      <div id="guide">
+        <h2>Reactor</h2>
+        <p>Eight hits fill your charge. A saucer adds four. Spend a full charge on one:</p>
+        <p><strong>B · Boost</strong><br>Hold Fire for five seconds of rapid fire.</p>
+        <p><strong>E · Pulse</strong><br>Erase incoming shots and repair every barrier by one layer.</p>
+        <p>Every third wave brings a carrier. Destroy it for 600 points and a life (max 5).</p>
+      </div>
+      <h2>Controls</h2>
+      <p>← → or A / D · Move<br>Space · Start / hold to fire<br>P · Pause or resume</p>
+    </aside>
+  </div>
+</main>
+<script src="aurora.js"></script>
+<script src="simulation.js"></script>
+<script src="sprites.js"></script>
+<script src="sky.js"></script>
+<script src="space-invaders.js"></script>
+</body></html>
